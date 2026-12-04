@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS workspace_members_user_id_idx
 
 CREATE TABLE IF NOT EXISTS public.recruiter (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid REFERENCES public.users(id) ON DELETE CASCADE,
+  user_id uuid UNIQUE REFERENCES public.users(id) ON DELETE CASCADE,
   type_of_organization varchar,
   location varchar,
   created_at timestamp without time zone DEFAULT now(),
@@ -197,5 +197,86 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   applicant_id uuid,
   job_id uuid
 );
+
+-- One recruiter profile per account. CREATE TABLE IF NOT EXISTS does not add
+-- this on a database that already has public.recruiter, and that table was
+-- created without a unique user_id. Drop extras before creating the index.
+-- Keep a row that another table references. If none is referenced, keep the
+-- earliest row. Stop if two referenced rows share a user_id.
+DO $$
+DECLARE
+  fk record;
+  duplicate_user uuid;
+BEGIN
+  CREATE TEMP TABLE referenced_recruiter (
+    id uuid PRIMARY KEY
+  ) ON COMMIT DROP;
+
+  FOR fk IN
+    SELECT
+      n.nspname AS schema_name,
+      src.relname AS table_name,
+      src_attr.attname AS column_name
+    FROM pg_constraint con
+    JOIN pg_class src ON src.oid = con.conrelid
+    JOIN pg_namespace n ON n.oid = src.relnamespace
+    JOIN LATERAL unnest(con.conkey, con.confkey)
+      AS cols(src_attnum, ref_attnum) ON true
+    JOIN pg_attribute src_attr
+      ON src_attr.attrelid = src.oid
+     AND src_attr.attnum = cols.src_attnum
+     AND NOT src_attr.attisdropped
+    WHERE con.contype = 'f'
+      AND con.confrelid = 'public.recruiter'::regclass
+  LOOP
+    EXECUTE format(
+      'INSERT INTO referenced_recruiter (id)
+       SELECT DISTINCT src.%I
+       FROM %I.%I AS src
+       WHERE src.%I IS NOT NULL
+       ON CONFLICT DO NOTHING',
+      fk.column_name, fk.schema_name, fk.table_name, fk.column_name
+    );
+  END LOOP;
+
+  SELECT r.user_id
+    INTO duplicate_user
+  FROM public.recruiter r
+  JOIN referenced_recruiter ref ON ref.id = r.id
+  WHERE r.user_id IS NOT NULL
+  GROUP BY r.user_id
+  HAVING count(*) > 1
+  LIMIT 1;
+
+  IF duplicate_user IS NOT NULL THEN
+    RAISE EXCEPTION
+      'recruiter user % has more than one profile row referenced by a foreign key',
+      duplicate_user;
+  END IF;
+
+  DELETE FROM public.recruiter
+  WHERE id IN (
+    SELECT ranked.id
+    FROM (
+      SELECT
+        r.id,
+        row_number() OVER (
+          PARTITION BY r.user_id
+          ORDER BY
+            (ref.id IS NOT NULL) DESC,
+            r.created_at ASC NULLS LAST,
+            r.id ASC
+        ) AS rn
+      FROM public.recruiter r
+      LEFT JOIN referenced_recruiter ref ON ref.id = r.id
+      WHERE r.user_id IS NOT NULL
+    ) ranked
+    WHERE ranked.rn > 1
+  );
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS recruiter_user_id_key
+  ON public.recruiter (user_id);
 
 COMMIT;
