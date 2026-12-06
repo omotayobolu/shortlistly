@@ -1,5 +1,5 @@
 import yauzl from "yauzl";
-import { DOCX_MIME, PDF_MIME, uploadLimits } from "../config/uploadLimits";
+import { DOCX_MIME, PDF_MIME, formatByteLimit, uploadLimits } from "../config/uploadLimits";
 import { CustomError, HttpStatusCode } from "./error-handler";
 
 export type ExtractedCv = {
@@ -95,7 +95,7 @@ function zipFailure(error: unknown): Error {
 // A notes.txt (or any other non-CV) is reported as skipped and does not reject the zip.
 export async function extractCvZip(zipBuffer: Buffer, budget: CvExtractionBudget = { remainingFiles: uploadLimits.maxFilesPerBatch, remainingBytes: uploadLimits.maxUncompressedBytes }): Promise<{ files: ExtractedCv[]; skipped: SkippedZipEntry[] }> {
   if (zipBuffer.length > uploadLimits.maxZipBytes) {
-    throw badRequest("Zip archives must be 50 MB or smaller.");
+    throw badRequest(`Zip archives must be ${formatByteLimit(uploadLimits.maxZipBytes)} or smaller.`);
   }
 
   let zipfile: yauzl.ZipFile;

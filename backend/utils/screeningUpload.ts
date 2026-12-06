@@ -1,7 +1,7 @@
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
-import { DOCX_MIME, PDF_MIME, ZIP_MIMES, uploadLimits } from "../config/uploadLimits";
+import { DOCX_MIME, PDF_MIME, ZIP_MIMES, formatByteLimit, uploadLimits } from "../config/uploadLimits";
 import pool from "../db";
 import { s3 } from "../config/s3";
 import { requiredEnv } from "../env";
@@ -99,7 +99,7 @@ export async function collectCvs(files: Express.Multer.File[], budget: CvExtract
     const isZip = extension === "zip" || ZIP_MIMES.has(file.mimetype);
     if (isZip) {
       if (file.size > uploadLimits.maxZipBytes || file.buffer.length > uploadLimits.maxZipBytes) {
-        throw badRequest("Zip archives must be 50 MB or smaller.");
+        throw badRequest(`Zip archives must be ${formatByteLimit(uploadLimits.maxZipBytes)} or smaller.`);
       }
       const extracted = await extractCvZip(file.buffer, budget);
       skipped.push(...extracted.skipped);
@@ -261,9 +261,19 @@ async function acceptCvs(
 
   const uniqueHashes = [...new Set(args.cvs.map((cv) => cv.sha256))];
   const seen = await loadExisting(client, args.workspaceId, args.jobId, uniqueHashes);
+  let incoming = 0;
   let newCvCount = 0;
   for (const hash of uniqueHashes) {
-    if (!seen.has(hash)) newCvCount += 1;
+    const known = seen.get(hash);
+    if (!known) newCvCount += 1;
+    if (!known?.screeningId) incoming += 1;
+  }
+  const onRole = await client.query<{ total: number }>(
+    `SELECT count(*)::int AS total FROM screenings WHERE job_id = $1`,
+    [args.jobId],
+  );
+  if ((onRole.rows[0]?.total ?? 0) + incoming > uploadLimits.maxFilesPerJob) {
+    throw badRequest(`A screening can include at most ${uploadLimits.maxFilesPerJob} CVs.`);
   }
   await assertMonthlyCap(client, args.workspaceId, newCvCount);
 

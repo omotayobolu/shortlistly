@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { crc32 } from "node:zlib";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import type { PoolClient } from "pg";
+import { uploadLimits } from "../config/uploadLimits";
 
 process.env.DATABASE_URL = "postgres://test:test@localhost:5432/test";
 process.env.AWS_REGION = "us-east-1";
@@ -116,11 +117,11 @@ test("zip extraction shares count and byte budgets with other archives and loose
   const { collectCvs } = await import("../utils/screeningUpload.js");
   const first = file("first.zip", zip([{ name: "a.pdf", data: "aaa" }]));
   const second = file("second.zip", zip([{ name: "b.pdf", data: "bb", method: 99 }]));
-  await assert.rejects(collectCvs([first, second], { remainingFiles: 1, remainingBytes: 100 }), /at most 100 CVs/);
+  await assert.rejects(collectCvs([first, second], { remainingFiles: 1, remainingBytes: 100 }), new RegExp(`at most ${uploadLimits.maxFilesPerBatch} CVs`));
   await assert.rejects(collectCvs([first, second], { remainingFiles: 2, remainingBytes: 4 }), /too large when uncompressed/);
   await assert.rejects(collectCvs([file("a.pdf", "aaa"), second], { remainingFiles: 2, remainingBytes: 4 }), /too large when uncompressed/);
   const skipped = file("notes.zip", zip([{ name: "notes.txt", data: "x" }]));
-  await assert.rejects(collectCvs([skipped, second], { remainingFiles: 1, remainingBytes: 100 }), /at most 100 CVs/);
+  await assert.rejects(collectCvs([skipped, second], { remainingFiles: 1, remainingBytes: 100 }), new RegExp(`at most ${uploadLimits.maxFilesPerBatch} CVs`));
   const good = await collectCvs([first, file("b.pdf", "b")], { remainingFiles: 2, remainingBytes: 4 });
   assert.deepEqual(good.cvs.map((cv) => cv.filename), ["a.pdf", "b.pdf"]);
 });

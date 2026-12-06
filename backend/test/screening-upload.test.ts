@@ -467,7 +467,7 @@ describe("screening uploads", { concurrency: 1 }, () => {
     const hugeZip = await asUser(adaId, createScreening, { role: "Huge zip" }, [
       uploadFile("huge.zip", Buffer.alloc(uploadLimits.maxZipBytes + 1, 1)),
     ]);
-    assert.match((hugeZip.error as Error).message, /50 MB/);
+    assert.match((hugeZip.error as Error).message, /200 MB/);
 
     const batchesAfter = await query("SELECT id FROM upload_batches");
     assert.equal(batchesAfter.length, batchesBefore.length + 1);
@@ -728,12 +728,42 @@ describe("screening uploads", { concurrency: 1 }, () => {
     assert.equal(candidatesAfter.length, candidatesBefore.length);
   });
 
+  test("a role cannot grow past the per-screening CV cap", async () => {
+    const created = await asUser(adaId, createScreening, { role: "Full role" }, [
+      uploadFile("seed-cap.pdf", Buffer.from("%PDF-seed-cap")),
+    ]);
+    assert.equal(created.error, undefined);
+    const jobId = (created.body as { job_id: string }).job_id;
+    const fillers = uploadLimits.maxFilesPerJob - 1;
+    await query(
+      `WITH new_candidates AS (
+         INSERT INTO candidates (workspace_id, processing_status, created_at)
+         SELECT j.workspace_id, 'completed', now()
+         FROM jobs j
+         CROSS JOIN generate_series(1, $2)
+         WHERE j.id = $1
+         RETURNING id
+       )
+       INSERT INTO screenings (job_id, candidate_id, status, reason_status)
+       SELECT $1, id, 'new', 'pending' FROM new_candidates`,
+      [jobId, fillers],
+    );
+    const over = await asUser(adaId, addUploads, {}, [
+      uploadFile("one-past-cap.pdf", Buffer.from("%PDF-past-cap")),
+    ], { jobId });
+    assert.match((over.error as Error).message, new RegExp(`at most ${uploadLimits.maxFilesPerJob} CVs`));
+    const added = await query(
+      `SELECT id FROM candidates WHERE resume_filename = 'one-past-cap.pdf'`,
+    );
+    assert.equal(added.length, 0);
+  });
+
   test("the monthly free-tier cap counts new CVs and ignores duplicates", async () => {
     const existing = await query<{ total: number }>(
       `SELECT count(*)::int AS total FROM candidates WHERE workspace_id = $1`,
       [graceWorkspace],
     );
-    const fillers = 199 - (existing[0]?.total ?? 0);
+    const fillers = uploadLimits.monthlyCvCap - 1 - (existing[0]?.total ?? 0);
     assert.ok(fillers >= 0);
     if (fillers > 0) {
       await query(
@@ -755,8 +785,8 @@ describe("screening uploads", { concurrency: 1 }, () => {
     const over = await asUser(graceId, createScreening, { role: "Over the cap" }, [
       uploadFile("one-more.pdf", Buffer.from("%PDF-one-more")),
     ]);
-    assert.match((over.error as Error).message, /200 CVs/);
-    assert.match((over.error as Error).message, /already has 200/);
+    assert.match((over.error as Error).message, new RegExp(`${uploadLimits.monthlyCvCap} CVs`));
+    assert.match((over.error as Error).message, new RegExp(`already has ${uploadLimits.monthlyCvCap}`));
     const jobs = await query("SELECT id FROM jobs WHERE job_title = 'Over the cap'");
     assert.equal(jobs.length, 0);
   });
