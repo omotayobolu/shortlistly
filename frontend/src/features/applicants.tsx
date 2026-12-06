@@ -1,5 +1,4 @@
 import AddRoleCvs from "@/components/add-role-cvs";
-import Loading from "@/components/loading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -237,7 +236,17 @@ const JobApplicants = () => {
       </div>
 
       <div className="mt-7 flex flex-col gap-3">
-        {isLoading ? <Loading /> : null}
+        {isLoading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col gap-3"
+          >
+            <span className="sr-only">Loading shortlist</span>
+            <div className="h-24 animate-pulse rounded-2xl border border-border bg-muted" />
+            <div className="h-24 animate-pulse rounded-2xl border border-border bg-muted" />
+          </div>
+        ) : null}
         {isError ? <p className="text-body-sm text-destructive">{getApiErrorMessage(error, "Could not load this shortlist.")}</p> : null}
         {!isLoading && !isError && visible.length === 0 ? (
           <p className="rounded-2xl border border-border bg-card p-5 text-body-sm text-muted-foreground shadow-sm">

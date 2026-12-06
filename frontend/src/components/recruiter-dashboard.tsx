@@ -13,7 +13,6 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchRecruiterJobs } from "@/lib/jobs-api";
 import { Badge } from "./ui/badge";
 import { Link, useNavigate } from "react-router";
-import Loading from "./loading";
 
 const formatDate = (dateString: string): string => {
   if (!dateString) return "";
@@ -70,8 +69,17 @@ const RecruiterDashboard = () => {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-4">
-                      <Loading />
+                    <TableCell colSpan={5} className="py-6">
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="mx-auto flex max-w-md flex-col gap-3"
+                      >
+                        <span className="sr-only">Loading roles</span>
+                        <div className="h-4 w-full animate-pulse rounded-md bg-muted" />
+                        <div className="h-4 w-4/5 animate-pulse rounded-md bg-muted" />
+                        <div className="h-4 w-3/5 animate-pulse rounded-md bg-muted" />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : isError ? (
