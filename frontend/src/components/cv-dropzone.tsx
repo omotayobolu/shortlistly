@@ -7,13 +7,15 @@ type CvDropzoneProps = {
   files: File[];
   onChange: (files: File[]) => void;
   disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
 };
 
 function fileKey(file: File): string {
   return `${file.name}-${file.size}-${file.lastModified}`;
 }
 
-export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProps) {
+export default function CvDropzone({ files, onChange, disabled, invalid, describedBy }: CvDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -36,6 +38,8 @@ export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProp
         type="button"
         variant="outline"
         disabled={disabled}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onClick={() => inputRef.current?.click()}
         onDragOver={(event) => {
           event.preventDefault();
@@ -49,7 +53,8 @@ export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProp
         }}
         className={cn(
           "h-auto w-full flex-col gap-1 rounded-2xl border-2 border-dashed bg-card px-6 py-10 whitespace-normal hover:bg-muted",
-          dragging && "border-purple bg-purple/5"
+          dragging && "border-purple bg-purple/5",
+          invalid && "border-destructive ring-2 ring-destructive/20"
         )}
       >
         <p className="text-h4 text-foreground">Drop CVs here, or click to choose</p>

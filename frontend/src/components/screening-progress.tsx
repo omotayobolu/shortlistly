@@ -41,6 +41,14 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
     }
   };
 
+  const shortlist = showRoleLink ? (
+    <p className="mt-4 text-sm">
+      <Link to={`/dashboard/applicants/${jobId}`} className="font-semibold text-purple">
+        View the ranked shortlist
+      </Link>
+    </p>
+  ) : null;
+
   if (isError) {
     return (
       <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm" role="alert">
@@ -48,6 +56,7 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
         <Button type="button" className="mt-3" onClick={() => queryClient.invalidateQueries({ queryKey: ["upload-batch", jobId, batchId] })}>
           Try again
         </Button>
+        {shortlist}
       </div>
     );
   }
@@ -56,6 +65,7 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
     return (
       <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm" role="status">
         <p>Checking upload progress...</p>
+        {shortlist}
       </div>
     );
   }
@@ -86,13 +96,7 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
           {retrying ? "Retrying..." : "Retry failed CVs"}
         </Button>
       )}
-      {showRoleLink && !running && (
-        <p className="mt-4 text-sm">
-          <Link to={`/dashboard/applicants/${jobId}`} className="font-semibold text-purple">
-            View the ranked shortlist
-          </Link>
-        </p>
-      )}
+      {shortlist}
     </div>
   );
 }
