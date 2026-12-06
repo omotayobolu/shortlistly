@@ -54,7 +54,7 @@ export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProp
       >
         <p className="text-h4 text-foreground">Drop CVs here, or click to choose</p>
         <p className="text-body-sm mt-1 font-normal text-muted-foreground">
-          PDF or DOCX, up to 10 MB each. A zip can be up to 200 MB. At most 500 CVs per screening, and 1 GB in total.
+          PDF/DOCX or zip file
         </p>
       </Button>
       <input
