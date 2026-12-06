@@ -4,7 +4,6 @@ import PasswordInput from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { getHomePath } from "@/lib/auth";
 import { axiosInstance } from "@/lib/axios-instance";
 import {
   MAX_PASSWORD_LENGTH,
@@ -76,7 +75,7 @@ const SignUp = () => {
         }
       );
       dispatch(setUser(data.user));
-      navigate(getHomePath(data.user), { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       submitLock.current = false;
       setError("root.server", {

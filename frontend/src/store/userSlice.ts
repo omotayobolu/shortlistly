@@ -43,7 +43,6 @@ export type UserType = {
   name: string;
   email: string;
   full_name?: string;
-  has_profile: boolean;
 };
 
 type UserState = {

@@ -2,7 +2,6 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
-  has_profile: boolean;
 }
 
 export type WorkspaceMemberRole = "owner" | "admin" | "recruiter";
@@ -86,15 +85,6 @@ export interface MustHaveCheck {
   requirement: string;
   met: "yes" | "no" | "unclear";
   evidence: string;
-}
-
-export interface RecruiterProfileRow {
-  id: string;
-  user_id: string;
-  company_name: string;
-  type_of_organization: string;
-  location: string;
-  created_at: Date;
 }
 
 export interface JobDetails {

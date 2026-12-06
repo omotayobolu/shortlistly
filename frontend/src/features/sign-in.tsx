@@ -4,7 +4,6 @@ import PasswordInput from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { getHomePath } from "@/lib/auth";
 import { axiosInstance } from "@/lib/axios-instance";
 import { MAX_PASSWORD_LENGTH, validateEmail } from "@/lib/validation";
 import { setUser, type UserType } from "@/store/userSlice";
@@ -40,7 +39,7 @@ const SignIn = () => {
         { email: email.trim(), password }
       );
       dispatch(setUser(data.user));
-      navigate(getHomePath(data.user), { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       setError("root.server", {
         message: getApiErrorMessage(error, "Could not sign in. Try again."),

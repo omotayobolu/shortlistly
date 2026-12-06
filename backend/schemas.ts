@@ -32,11 +32,6 @@ export const createJobSchema = z.object({ job_details: jobDetailsSchema });
 export const jobStatusSchema = z.object({
   job_status: z.enum(["active", "closed"]),
 });
-export const recruiterProfileSchema = z.object({
-  company_name: z.string().trim().min(1).max(200),
-  type_of_organization: z.string().trim().min(1).max(200),
-  location: z.string().trim().min(1).max(200),
-});
 export const idParamSchema = z.object({ id: z.string().uuid() });
 export const jobIdParamSchema = z.object({ jobId: z.string().uuid() });
 export const recruiterIdParamSchema = z.object({

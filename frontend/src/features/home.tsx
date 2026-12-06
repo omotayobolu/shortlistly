@@ -1,5 +1,4 @@
 import Landing from "@/features/landing";
-import { getHomePath } from "@/lib/auth";
 import { axiosInstance } from "@/lib/axios-instance";
 import type { UserType } from "@/store/userSlice";
 import { useEffect, useState } from "react";
@@ -14,7 +13,7 @@ const Home = () => {
       .get<{ user: UserType }>("/auth/me")
       .then((res) => {
         if (!active || !res.data.user?.id) return;
-        setHomePath(getHomePath(res.data.user));
+        setHomePath("/dashboard");
       })
       .catch(() => {
         // Keep the landing page when the API is down or the visitor is signed out.

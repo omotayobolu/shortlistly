@@ -21,7 +21,6 @@ const publicUser = (user: User): User => ({
   id: user.id,
   email: user.email,
   full_name: user.full_name,
-  has_profile: user.has_profile,
 });
 
 function setAuthCookie(res: Response, user: User): void {
@@ -61,7 +60,7 @@ async function register(req: Request, res: Response, next: NextFunction) {
         `INSERT INTO users (email, full_name, password_hash)
          VALUES ($1, $2, $3)
          ON CONFLICT ((lower(email))) DO NOTHING
-         RETURNING id, email, full_name, false AS has_profile`,
+         RETURNING id, email, full_name`,
         [email, full_name, passwordHash]
       );
       const created = result.rows[0];
@@ -95,8 +94,7 @@ async function login(req: Request, res: Response, next: NextFunction) {
   try {
     const { email, password } = loginSchema.parse(req.body as unknown);
     const result = await pool.query<AuthUser>(
-      `SELECT u.id, u.email, u.full_name, u.password_hash,
-              EXISTS (SELECT 1 FROM recruiter r WHERE r.user_id = u.id) AS has_profile
+      `SELECT u.id, u.email, u.full_name, u.password_hash
        FROM users u WHERE lower(u.email) = $1 LIMIT 1`,
       [email]
     );

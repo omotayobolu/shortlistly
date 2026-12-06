@@ -37,8 +37,7 @@ async function authenticateToken(req: Request, res: Response, next: NextFunction
 
   try {
     const userResult = await pool.query<User>(
-      `SELECT u.id, u.email, u.full_name,
-              EXISTS (SELECT 1 FROM recruiter r WHERE r.user_id = u.id) AS has_profile
+      `SELECT u.id, u.email, u.full_name
        FROM users u
        WHERE u.id = $1 AND u.password_hash IS NOT NULL`,
       [userId]

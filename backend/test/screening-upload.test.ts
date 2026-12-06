@@ -339,7 +339,7 @@ describe("screening uploads", { concurrency: 1 }, () => {
 
   async function asUser(userId: string, handler: typeof createScreening, body: Record<string, unknown>, files: Express.Multer.File[], params: Record<string, string> = {}) {
     return invoke(handler, {
-      user: { id: userId, email: "recruiter@example.com", full_name: "Recruiter", has_profile: true },
+      user: { id: userId, email: "recruiter@example.com", full_name: "Recruiter" },
       body,
       files,
       params,

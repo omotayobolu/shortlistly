@@ -223,7 +223,7 @@ describe("screening shortlist", { concurrency: 1 }, () => {
 
   function asRecruiter(id: string, handler: typeof listScreenings, params: Record<string, string>, body?: unknown) {
     return invoke(handler, {
-      user: { id, email: "recruiter@example.com", full_name: "Recruiter", has_profile: true },
+      user: { id, email: "recruiter@example.com", full_name: "Recruiter" },
       params,
       body,
     } as Partial<Request>);
