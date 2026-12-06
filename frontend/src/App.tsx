@@ -4,7 +4,6 @@ import SignUp from "./features/sign-up";
 import Dashboard from "./features/dashboard";
 import Home from "./features/home";
 import ProtectedRoute from "./features/protected-route";
-import RecruiterProfile from "./features/create-recruiters-profile";
 import DashboardLayout from "./components/dashboard-layout";
 import Messages from "./features/messages";
 import JobApplicants from "./features/applicants";
@@ -20,7 +19,6 @@ function App() {
         <Route path="login" element={<SignIn />} />
         <Route path="signup" element={<SignUp />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="recruiter-profile" element={<RecruiterProfile />} />
           <Route path="dashboard" element={<DashboardLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="applicants/:jobId" element={<JobApplicants />} />

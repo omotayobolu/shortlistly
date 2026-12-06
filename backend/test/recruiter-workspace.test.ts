@@ -88,6 +88,14 @@ describe("recruiter workspaces", { concurrency: 1 }, () => {
           resume_processing_status text NOT NULL DEFAULT 'pending',
           created_at timestamp without time zone
         );
+        CREATE TABLE public.recruiter (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id uuid REFERENCES public.users(id) ON DELETE CASCADE,
+          type_of_organization varchar,
+          location varchar,
+          created_at timestamp without time zone DEFAULT now(),
+          company_name text
+        );
         CREATE TABLE IF NOT EXISTS public.applications (
           id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
           job_id uuid REFERENCES public.jobs(id) ON DELETE CASCADE,
@@ -254,15 +262,48 @@ describe("recruiter workspaces", { concurrency: 1 }, () => {
     assert.deepEqual(response.body?.jobs.map((job) => job.id), [adaJobId]);
   });
 
-  test("signup creates an owner workspace and no recruiter profile yet", async () => {
-    const { register } = await import("../controllers/authController.js");
+  test("signup creates an owner workspace and auth omits a profile flag", async () => {
+    await query("DROP TABLE IF EXISTS public.recruiter CASCADE");
+    const { register, login, getCurrentUser } = await import("../controllers/authController.js");
     const plain = await postRegister(register, {
       email: "katherine@example.com",
       full_name: "Katherine Johnson",
       password: "abcdef",
     });
     assert.equal(plain.statusCode, 201);
-    assert.equal((plain.body as { user: { has_profile: boolean } }).user.has_profile, false);
+    const created = (plain.body as { user: Record<string, unknown> }).user;
+    assert.equal(created.email, "katherine@example.com");
+    assert.equal(created.full_name, "Katherine Johnson");
+    assert.equal("has_profile" in created, false);
+
+    const signedIn = await postRegister(login, {
+      email: "Katherine@Example.com",
+      password: "abcdef",
+    });
+    assert.equal(signedIn.statusCode, 200);
+    const loggedIn = (signedIn.body as { user: Record<string, unknown> }).user;
+    assert.equal(loggedIn.id, created.id);
+    assert.equal("has_profile" in loggedIn, false);
+
+    const current = {
+      statusCode: 0,
+      body: undefined as { user?: Record<string, unknown> } | undefined,
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      json(payload: { user?: Record<string, unknown> }) {
+        this.body = payload;
+        return this;
+      },
+    };
+    getCurrentUser(
+      { user: { id: created.id, email: created.email, full_name: created.full_name } } as unknown as Request,
+      current as unknown as Response,
+    );
+    assert.equal(current.statusCode, 200);
+    assert.equal(current.body?.user?.id, created.id);
+    assert.equal("has_profile" in (current.body?.user ?? {}), false);
 
     const named = await postRegister(register, {
       email: "global@example.com",
@@ -271,10 +312,10 @@ describe("recruiter workspaces", { concurrency: 1 }, () => {
       company_name: "Global Hire",
     });
     assert.equal(named.statusCode, 201);
+    assert.equal("has_profile" in ((named.body as { user: object }).user), false);
 
-    const rows = await query<{ email: string; name: string; member_role: string; has_profile: boolean }>(
-      `SELECT u.email, w.name, wm.member_role,
-              EXISTS (SELECT 1 FROM recruiter r WHERE r.user_id = u.id) AS has_profile
+    const rows = await query<{ email: string; name: string; member_role: string }>(
+      `SELECT u.email, w.name, wm.member_role
        FROM users u
        JOIN workspace_members wm ON wm.user_id = u.id
        JOIN workspaces w ON w.id = wm.workspace_id
@@ -282,9 +323,13 @@ describe("recruiter workspaces", { concurrency: 1 }, () => {
        ORDER BY u.email`,
     );
     assert.deepEqual(rows, [
-      { email: "global@example.com", name: "Global Hire", member_role: "owner", has_profile: false },
-      { email: "katherine@example.com", name: "Katherine Johnson's workspace", member_role: "owner", has_profile: false },
+      { email: "global@example.com", name: "Global Hire", member_role: "owner" },
+      { email: "katherine@example.com", name: "Katherine Johnson's workspace", member_role: "owner" },
     ]);
+    const recruiterTable = await query<{ present: string | null }>(
+      "SELECT to_regclass('public.recruiter')::text AS present",
+    );
+    assert.equal(recruiterTable[0]?.present ?? null, null);
   });
 });
 
