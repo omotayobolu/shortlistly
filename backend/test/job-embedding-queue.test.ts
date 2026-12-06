@@ -84,7 +84,7 @@ test("job creation inserts and enqueues on the same transaction client before re
   }
 });
 
-test("job embedding reruns reuse the saved vector without AI and rescore applications", async () => {
+test("job embedding reruns reuse the saved vector without calling AI again", async () => {
   process.env.DATABASE_URL ??= "postgres://test:test@localhost:5432/test";
   const [{ processJobEmbedding }, dbModule] = await Promise.all([
     import("../utils/jobEmbeddingQueue.js"), import("../db.js"),
@@ -97,13 +97,18 @@ test("job embedding reruns reuse the saved vector without AI and rescore applica
   process.env.OPENAI_API_KEY = "test-key";
   let hasEmbedding = false;
   let aiCalls = 0;
-  let scores = 0;
   let completions = 0;
   const vector = Array.from({ length: 768 }, (_, index) => index === 0 ? 1 : 0);
   try {
     pool.query = async (sql, params) => {
-      assert.equal(sql, "UPDATE jobs SET embedding_status = 'processing' WHERE id = $1");
+      const text = String(sql);
+      if (text.includes("embedding_status = 'processing'")) {
+        assert.deepEqual(params, ["job-id"]);
+        return { rows: [] };
+      }
+      assert.equal(text, "UPDATE jobs SET embedding_status = 'completed' WHERE id = $1");
       assert.deepEqual(params, ["job-id"]);
+      completions++;
       return { rows: [] };
     };
     const client = {
@@ -117,18 +122,9 @@ test("job embedding reruns reuse the saved vector without AI and rescore applica
           assert.match(sql, /summary = \$2/);
           assert.deepEqual(params, [`[${vector.join(",")}]`, "Build useful services", "job-id"]);
           hasEmbedding = true;
-        } else if (sql.includes("UPDATE applications")) {
-          assert.equal(hasEmbedding, true);
-          assert.match(sql, /a.job_id = \$1/);
-          assert.deepEqual(params, ["job-id"]);
-          scores++;
-        } else {
-          assert.equal(sql, "UPDATE jobs SET embedding_status = 'completed' WHERE id = $1");
-          assert.deepEqual(params, ["job-id"]);
-          assert.equal(scores, completions + 1);
-          completions++;
+          return { rows: [], rowCount: 1 };
         }
-        return { rows: [], rowCount: 1 };
+        assert.fail(sql);
       },
     } as unknown as PoolClient;
     pool.transaction = async (work) => work(client);
@@ -151,7 +147,6 @@ test("job embedding reruns reuse the saved vector without AI and rescore applica
     global.fetch = async () => { assert.fail("Reruns must not call AI"); };
     await processJobEmbedding({ data: { jobId: "job-id" }, retryCount: 1 });
     assert.equal(aiCalls, 2);
-    assert.equal(scores, 2);
     assert.equal(completions, 2);
   } finally {
     pool.query = originalQuery;

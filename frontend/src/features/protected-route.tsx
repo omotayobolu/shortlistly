@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Navigate, Outlet, useLocation } from "react-router";
 
-const PROFILE_PATHS = ["/recruiter-profile", "/jobseeker-profile"];
+const PROFILE_PATHS = ["/recruiter-profile"];
 
 const ProtectedRoute = () => {
   const { pathname } = useLocation();
@@ -45,8 +45,8 @@ const ProtectedRoute = () => {
     );
   }
 
-  // Onboarding: no role -> login, role without a profile -> that profile form,
-  // otherwise the dashboard. Each of those pages is only reachable in its own state.
+  // A recruiter without a profile row finishes that form first. The dashboard
+  // and the profile form are each only reachable in their own state.
   const home = getHomePath(user);
   const isDashboard =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");

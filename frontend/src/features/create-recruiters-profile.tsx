@@ -57,7 +57,7 @@ const RecruiterProfile = () => {
         }
       );
       toast.success(response.data.message);
-      dispatch(setUser({ ...user, hasprofile: true }));
+      dispatch(setUser({ ...user, has_profile: true }));
       navigate("/dashboard");
     } catch (error) {
       submitLock.current = false;

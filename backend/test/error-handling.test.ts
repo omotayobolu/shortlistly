@@ -83,25 +83,23 @@ test("malformed JSON and upload errors return client errors", () => {
   }
 });
 
-test("invalid registration roles return field errors", () => {
+test("invalid registration fields return field errors", () => {
   const original = errorHandler.handleError;
   errorHandler.handleError = () => {};
   try {
     const result = registerSchema.safeParse({
-      email: "person@example.com",
+      email: "not-an-email",
       full_name: "Person Example",
       password: "a long sample passphrase",
-      role: "admin",
     });
     assert.equal(result.success, false);
     if (result.success) return;
     const res = response();
     errorMiddleware(result.error, request, res, () => {});
     assert.equal(res.statusCode, 400);
-    assert.deepEqual(res.body, {
-      error: "Invalid request data.",
-      details: [{ path: "role", message: "Choose Job Seeker or Recruiter." }],
-    });
+    const body = res.body as { error: string; details: Array<{ path: string }> };
+    assert.equal(body.error, "Invalid request data.");
+    assert.equal(body.details[0]?.path, "email");
   } finally {
     errorHandler.handleError = original;
   }

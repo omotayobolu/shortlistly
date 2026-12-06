@@ -2,8 +2,6 @@
 
 Shortlistly is a recruiter CV screening tool. A hiring team adds a role, drops in CVs, and gets a ranked shortlist with a short reason for each person.
 
-Job seeker pages stay in the repo but are off unless `VITE_JOB_SEEKER_FEATURES` is turned on. See `frontend/.env.example`.
-
 ```bash
 npm install
 npm run dev

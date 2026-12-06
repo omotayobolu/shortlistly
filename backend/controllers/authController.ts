@@ -2,7 +2,6 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import pool from "../db";
 import { requiredEnv } from "../env";
-import { jobSeekerFeaturesEnabled } from "../features";
 import { loginSchema, registerSchema } from "../schemas";
 import type { User } from "../types/domain";
 import { hashPassword, verifyPassword } from "../utils/password";
@@ -22,8 +21,7 @@ const publicUser = (user: User): User => ({
   id: user.id,
   email: user.email,
   full_name: user.full_name,
-  role: user.role,
-  hasprofile: user.hasprofile,
+  has_profile: user.has_profile,
 });
 
 function setAuthCookie(res: Response, user: User): void {
@@ -49,7 +47,6 @@ async function register(req: Request, res: Response, next: NextFunction) {
     const email = parsed.email;
     const full_name = parsed.full_name;
     const password = parsed.password;
-    const role = jobSeekerFeaturesEnabled() ? parsed.role : "recruiter";
     const existing = await pool.query<{ id: string }>(
       "SELECT id FROM users WHERE lower(email) = $1 LIMIT 1",
       [email]
@@ -61,14 +58,14 @@ async function register(req: Request, res: Response, next: NextFunction) {
     const passwordHash = await hashPassword(password);
     const saved = await pool.transaction(async (client) => {
       const result = await client.query<User>(
-        `INSERT INTO users (email, full_name, password_hash, role, created_at)
-         VALUES ($1, $2, $3, $4, NOW())
-         ON CONFLICT (email) DO NOTHING
-         RETURNING id, email, full_name, role, hasprofile`,
-        [email, full_name, passwordHash, role]
+        `INSERT INTO users (email, full_name, password_hash)
+         VALUES ($1, $2, $3)
+         ON CONFLICT ((lower(email))) DO NOTHING
+         RETURNING id, email, full_name, false AS has_profile`,
+        [email, full_name, passwordHash]
       );
       const created = result.rows[0];
-      if (!created || created.role !== "recruiter") return created ?? null;
+      if (!created) return null;
 
       const workspace = await client.query<{ id: string }>(
         "INSERT INTO workspaces (name) VALUES ($1) RETURNING id",
@@ -98,8 +95,9 @@ async function login(req: Request, res: Response, next: NextFunction) {
   try {
     const { email, password } = loginSchema.parse(req.body as unknown);
     const result = await pool.query<AuthUser>(
-      `SELECT id, email, full_name, role, hasprofile, password_hash
-       FROM users WHERE lower(email) = $1 LIMIT 1`,
+      `SELECT u.id, u.email, u.full_name, u.password_hash,
+              EXISTS (SELECT 1 FROM recruiter r WHERE r.user_id = u.id) AS has_profile
+       FROM users u WHERE lower(u.email) = $1 LIMIT 1`,
       [email]
     );
     const user = result.rows[0];
@@ -108,6 +106,7 @@ async function login(req: Request, res: Response, next: NextFunction) {
       return res.status(401).json({ error: "Invalid email or password." });
     }
 
+    await pool.query("UPDATE users SET last_login_at = now() WHERE id = $1", [user.id]);
     const safeUser = publicUser(user);
     setAuthCookie(res, safeUser);
     return res.status(200).json({ message: "Logged in", user: safeUser });

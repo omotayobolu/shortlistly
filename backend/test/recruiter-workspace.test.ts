@@ -10,8 +10,6 @@ const adminUrl = "postgres://shortlistly:shortlistly@127.0.0.1:5432/postgres";
 process.env.DATABASE_URL = databaseUrl;
 process.env.JWT_SECRET ??= "test-secret";
 process.env.AWS_REGION ??= "us-east-1";
-process.env.JOB_SEEKER_FEATURES = "false";
-
 const modelsDir = path.join(process.cwd(), "models");
 const adaId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
 const graceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
@@ -62,6 +60,42 @@ describe("recruiter workspaces", { concurrency: 1 }, () => {
       await client.query(`
         DROP TABLE IF EXISTS public.screenings, public.upload_batches, public.candidates, public.workspace_members, public.workspaces CASCADE;
         ALTER TABLE public.jobs DROP COLUMN IF EXISTS workspace_id;
+      `);
+      // Replay the historical workspace migration, which still reads role and job_seeker.
+      await client.query(`
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS role varchar;
+        ALTER TABLE public.users ADD COLUMN IF NOT EXISTS hasprofile boolean DEFAULT false;
+        DO $$ BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_type t
+            JOIN pg_namespace n ON n.oid = t.typnamespace
+            WHERE n.nspname = 'public' AND t.typname = 'application_status'
+          ) THEN
+            CREATE TYPE public.application_status AS ENUM
+              ('Applied', 'Interviewing', 'Hired', 'Rejected');
+          END IF;
+        END $$;
+        CREATE TABLE IF NOT EXISTS public.job_seeker (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id uuid UNIQUE REFERENCES public.users(id) ON DELETE CASCADE,
+          job_title varchar,
+          location varchar,
+          remote_preference text,
+          resume_s3_key text,
+          resume_filename text,
+          embedding vector(768),
+          parsed_resume jsonb,
+          resume_processing_status text NOT NULL DEFAULT 'pending',
+          created_at timestamp without time zone
+        );
+        CREATE TABLE IF NOT EXISTS public.applications (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          job_id uuid REFERENCES public.jobs(id) ON DELETE CASCADE,
+          job_seeker_id uuid REFERENCES public.job_seeker(user_id) ON DELETE CASCADE,
+          status public.application_status NOT NULL DEFAULT 'Applied',
+          score double precision,
+          applied_at timestamp without time zone
+        );
       `);
       await client.query(
         `INSERT INTO users (id, email, full_name, role, password_hash, hasprofile, created_at)
@@ -220,48 +254,37 @@ describe("recruiter workspaces", { concurrency: 1 }, () => {
     assert.deepEqual(response.body?.jobs.map((job) => job.id), [adaJobId]);
   });
 
-  test("signup creates a recruiter owner workspace and ignores a job seeker role", async () => {
-    const previous = process.env.JOB_SEEKER_FEATURES;
-    process.env.JOB_SEEKER_FEATURES = "false";
+  test("signup creates an owner workspace and no recruiter profile yet", async () => {
     const { register } = await import("../controllers/authController.js");
-    try {
-      const plain = await postRegister(register, {
-        email: "katherine@example.com",
-        full_name: "Katherine Johnson",
-        password: "abcdef",
-        role: "job_seeker",
-      });
-      assert.equal(plain.statusCode, 201);
-      assert.equal((plain.body as { user: { role: string } }).user.role, "recruiter");
+    const plain = await postRegister(register, {
+      email: "katherine@example.com",
+      full_name: "Katherine Johnson",
+      password: "abcdef",
+    });
+    assert.equal(plain.statusCode, 201);
+    assert.equal((plain.body as { user: { has_profile: boolean } }).user.has_profile, false);
 
-      const named = await postRegister(register, {
-        email: "global@example.com",
-        full_name: "Global Owner",
-        password: "abcdef",
-        company_name: "Global Hire",
-      });
-      assert.equal(named.statusCode, 201);
+    const named = await postRegister(register, {
+      email: "global@example.com",
+      full_name: "Global Owner",
+      password: "abcdef",
+      company_name: "Global Hire",
+    });
+    assert.equal(named.statusCode, 201);
 
-      const rows = await query<{ email: string; role: string; name: string; member_role: string }>(
-        `SELECT u.email, u.role, w.name, wm.member_role
-         FROM users u
-         JOIN workspace_members wm ON wm.user_id = u.id
-         JOIN workspaces w ON w.id = wm.workspace_id
-         WHERE u.email IN ('katherine@example.com', 'global@example.com')
-         ORDER BY u.email`,
-      );
-      assert.deepEqual(rows, [
-        { email: "global@example.com", role: "recruiter", name: "Global Hire", member_role: "owner" },
-        { email: "katherine@example.com", role: "recruiter", name: "Katherine Johnson's workspace", member_role: "owner" },
-      ]);
-      const seekerRows = await query(
-        "SELECT 1 FROM job_seeker js JOIN users u ON u.id = js.user_id WHERE u.email = 'katherine@example.com'",
-      );
-      assert.equal(seekerRows.length, 0);
-    } finally {
-      if (previous === undefined) delete process.env.JOB_SEEKER_FEATURES;
-      else process.env.JOB_SEEKER_FEATURES = previous;
-    }
+    const rows = await query<{ email: string; name: string; member_role: string; has_profile: boolean }>(
+      `SELECT u.email, w.name, wm.member_role,
+              EXISTS (SELECT 1 FROM recruiter r WHERE r.user_id = u.id) AS has_profile
+       FROM users u
+       JOIN workspace_members wm ON wm.user_id = u.id
+       JOIN workspaces w ON w.id = wm.workspace_id
+       WHERE u.email IN ('katherine@example.com', 'global@example.com')
+       ORDER BY u.email`,
+    );
+    assert.deepEqual(rows, [
+      { email: "global@example.com", name: "Global Hire", member_role: "owner", has_profile: false },
+      { email: "katherine@example.com", name: "Katherine Johnson's workspace", member_role: "owner", has_profile: false },
+    ]);
   });
 });
 

@@ -65,10 +65,8 @@ test("creating a recruiter profile is idempotent for the same user", async () =>
   };
   let inserts = 0;
 
-  pool.query = async (sql) => {
-    const text = String(sql);
-    assert.match(text, /FROM users/);
-    return { rowCount: 1, rows: [{ id: userId, role: "recruiter" }] };
+  pool.query = async () => {
+    throw new Error("profile writes stay inside the transaction");
   };
   pool.transaction = async (work) => work({
     query: async (sql: string) => {
@@ -80,12 +78,13 @@ test("creating a recruiter profile is idempotent for the same user", async () =>
         if (inserts === 1) return { rows: [saved] };
         return { rows: [] };
       }
-      if (text.includes("FROM recruiter")) {
-        assert.match(text, /WHERE user_id = \$1/);
-        return { rows: [saved] };
+      if (text.includes("UPDATE users SET updated_at")) {
+        assert.equal(inserts, 1);
+        return { rowCount: 1, rows: [] };
       }
-      assert.match(text, /UPDATE users SET hasprofile = true/);
-      return { rowCount: 1, rows: [] };
+      assert.match(text, /FROM recruiter/);
+      assert.match(text, /WHERE user_id = \$1/);
+      return { rows: [saved] };
     },
   } as PoolClient);
 
@@ -109,40 +108,8 @@ test("creating a recruiter profile is idempotent for the same user", async () =>
       responses.push(res.body?.recruiter?.id);
     }
     assert.deepEqual(responses, [profileId, profileId]);
-    assert.equal(statements.filter((sql) => sql.includes("UPDATE users SET hasprofile")).length, 2);
+    assert.equal(statements.filter((sql) => sql.includes("UPDATE users SET updated_at")).length, 1);
     assert.equal(statements.filter((sql) => sql.includes("INSERT INTO recruiter")).length, 2);
-  } finally {
-    pool.query = original.query;
-    pool.transaction = original.transaction;
-  }
-});
-
-test("a job seeker cannot create a recruiter profile", async () => {
-  const [{ createRecruiterProfile }, dbModule] = await Promise.all([
-    import("../controllers/recruiterController.js"),
-    import("../db.js"),
-  ]);
-  const pool = dbModule.default as unknown as MockablePool;
-  const original = { query: pool.query, transaction: pool.transaction };
-  let wrote = false;
-  pool.query = async () => ({ rowCount: 1, rows: [{ id: userId, role: "job_seeker" }] });
-  pool.transaction = async () => {
-    wrote = true;
-    throw new Error("should not write");
-  };
-  try {
-    let received: unknown;
-    await createRecruiterProfile(
-      {
-        user: { id: userId, role: "job_seeker" },
-        body: { company_name: "Acme", type_of_organization: "company", location: "Nigeria" },
-      } as unknown as Request,
-      jsonResponse() as unknown as Response,
-      ((error: unknown) => { received = error; }) as NextFunction,
-    );
-    assert.equal(wrote, false);
-    assert.ok(received instanceof Error);
-    assert.equal((received as unknown as { httpCode: number }).httpCode, 403);
   } finally {
     pool.query = original.query;
     pool.transaction = original.transaction;
@@ -179,9 +146,9 @@ test("setup.sql dedupes recruiter profiles and can run twice", async () => {
     await client.query("ALTER TABLE public.recruiter DROP CONSTRAINT IF EXISTS recruiter_user_id_key");
     await client.query("DROP INDEX IF EXISTS public.recruiter_user_id_key");
     await client.query(
-      `INSERT INTO users (id, email, full_name, role, password_hash, hasprofile)
-       VALUES ($1, 'referenced@example.com', 'Referenced Owner', 'recruiter', 'x', true),
-              ($2, 'plain@example.com', 'Plain Owner', 'recruiter', 'x', true)`,
+      `INSERT INTO users (id, email, full_name, password_hash)
+       VALUES ($1, 'referenced@example.com', 'Referenced Owner', 'x'),
+              ($2, 'plain@example.com', 'Plain Owner', 'x')`,
       [referencedUserId, plainUserId],
     );
     await client.query(

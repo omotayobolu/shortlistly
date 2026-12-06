@@ -1,32 +1,21 @@
 -- Initialize an empty PostgreSQL database for Shortlistly.
 -- Run with psql -v ON_ERROR_STOP=1 -f backend/models/setup.sql
+-- Railway runs this on every deploy. CREATE TABLE IF NOT EXISTS does not
+-- change tables that already exist, so every change below is also an
+-- idempotent ALTER that is safe to run again.
 
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_type t
-    JOIN pg_namespace n ON n.oid = t.typnamespace
-    WHERE n.nspname = 'public' AND t.typname = 'application_status'
-  ) THEN
-    CREATE TYPE public.application_status AS ENUM
-      ('Applied', 'Interviewing', 'Hired', 'Rejected');
-  END IF;
-END
-$$;
-
 CREATE TABLE IF NOT EXISTS public.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email varchar UNIQUE,
-  full_name varchar,
-  password_hash text,
-  role varchar CHECK (role IN ('job_seeker', 'recruiter')),
-  created_at timestamp without time zone,
-  hasprofile boolean DEFAULT false
+  email varchar NOT NULL,
+  full_name varchar NOT NULL,
+  password_hash text NOT NULL,
+  last_login_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS public.workspaces (
@@ -55,23 +44,6 @@ CREATE TABLE IF NOT EXISTS public.recruiter (
   company_name text
 );
 
-CREATE TABLE IF NOT EXISTS public.job_seeker (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid UNIQUE REFERENCES public.users(id) ON DELETE CASCADE,
-  job_title varchar,
-  location varchar,
-  remote_preference text,
-  resume_s3_key text,
-  resume_filename text,
-  embedding vector(768),
-  parsed_resume jsonb,
-  resume_processing_status text NOT NULL DEFAULT 'pending'
-    CHECK (resume_processing_status IN ('pending', 'processing', 'completed', 'failed')),
-  resume_processing_token uuid,
-  resume_job_id uuid,
-  created_at timestamp without time zone
-);
-
 CREATE TABLE IF NOT EXISTS public.jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   recruiter_id uuid REFERENCES public.users(id) ON DELETE CASCADE,
@@ -89,21 +61,6 @@ CREATE TABLE IF NOT EXISTS public.jobs (
   embedding_job_id uuid,
   embedding vector(768)
 );
-
-CREATE TABLE IF NOT EXISTS public.applications (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  job_id uuid REFERENCES public.jobs(id) ON DELETE CASCADE,
-  job_seeker_id uuid REFERENCES public.job_seeker(user_id) ON DELETE CASCADE,
-  status public.application_status NOT NULL DEFAULT 'Applied',
-  score double precision,
-  applied_at timestamp without time zone
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS applications_job_seeker_id_job_id_idx
-  ON public.applications (job_seeker_id, job_id);
-
-CREATE INDEX IF NOT EXISTS applications_job_id_idx
-  ON public.applications (job_id);
 
 CREATE INDEX IF NOT EXISTS jobs_workspace_id_idx
   ON public.jobs (workspace_id);
@@ -198,6 +155,96 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   job_id uuid
 );
 
+-- Existing databases still have the old users table: nullable email, role,
+-- hasprofile, and created_at as timestamp without time zone. Bring that table
+-- in line with the definition above. A fresh database already matches it.
+UPDATE public.users SET created_at = now() WHERE created_at IS NULL;
+
+DO $$
+DECLARE
+  col_type text;
+BEGIN
+  SELECT data_type INTO col_type
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'users'
+    AND column_name = 'created_at';
+
+  IF col_type = 'timestamp without time zone' THEN
+    ALTER TABLE public.users
+      ALTER COLUMN created_at TYPE timestamptz
+      USING created_at AT TIME ZONE 'UTC';
+  END IF;
+END
+$$;
+
+ALTER TABLE public.users ALTER COLUMN created_at SET DEFAULT now();
+ALTER TABLE public.users ALTER COLUMN created_at SET NOT NULL;
+
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_login_at timestamptz;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS updated_at timestamptz;
+
+UPDATE public.users
+SET updated_at = COALESCE(created_at, now())
+WHERE updated_at IS NULL;
+
+ALTER TABLE public.users ALTER COLUMN updated_at SET DEFAULT now();
+ALTER TABLE public.users ALTER COLUMN updated_at SET NOT NULL;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.users
+    WHERE email IS NULL OR btrim(email) = ''
+       OR full_name IS NULL OR btrim(full_name) = ''
+       OR password_hash IS NULL OR btrim(password_hash) = ''
+  ) THEN
+    RAISE EXCEPTION
+      'users rows need email, full_name, and password_hash before those columns can be NOT NULL';
+  END IF;
+END
+$$;
+
+ALTER TABLE public.users ALTER COLUMN email SET NOT NULL;
+ALTER TABLE public.users ALTER COLUMN full_name SET NOT NULL;
+ALTER TABLE public.users ALTER COLUMN password_hash SET NOT NULL;
+
+ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_email_key;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.users
+    GROUP BY lower(email)
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'users.email is not unique case-insensitively';
+  END IF;
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key
+  ON public.users (lower(email));
+
+ALTER TABLE public.users DROP COLUMN IF EXISTS role;
+ALTER TABLE public.users DROP COLUMN IF EXISTS hasprofile;
+
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS users_set_updated_at ON public.users;
+CREATE TRIGGER users_set_updated_at
+  BEFORE UPDATE ON public.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_updated_at();
+
 -- One recruiter profile per account. CREATE TABLE IF NOT EXISTS does not add
 -- this on a database that already has public.recruiter, and that table was
 -- created without a unique user_id. Drop extras before creating the index.
@@ -278,5 +325,10 @@ $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS recruiter_user_id_key
   ON public.recruiter (user_id);
+
+-- Job seeker accounts are gone. Screening uses candidates and screenings.
+DROP TABLE IF EXISTS public.applications CASCADE;
+DROP TABLE IF EXISTS public.job_seeker CASCADE;
+DROP TYPE IF EXISTS public.application_status;
 
 COMMIT;

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { jobSeekerFeaturesEnabled } from "./features";
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(6).max(128);
@@ -8,26 +7,17 @@ export const registerSchema = z.object({
   email,
   full_name: z.string().trim().min(2).max(120),
   password,
-  role: z.enum(["job_seeker", "recruiter"], {
-    error: "Choose Job Seeker or Recruiter.",
-  }).optional(),
   company_name: z.string().trim().max(200).optional(),
 }).transform((data) => ({
   email: data.email,
   full_name: data.full_name,
   password: data.password,
   company_name: data.company_name ? data.company_name : undefined,
-  // Recruiter-only while job seeker features are off, even if the client sends job_seeker.
-  role: jobSeekerFeaturesEnabled() && data.role ? data.role : "recruiter" as const,
 }));
 
 export const loginSchema = z.object({
   email,
   password: z.string().min(1).max(128),
-});
-
-export const roleSchema = z.object({
-  role: z.enum(["job_seeker", "recruiter"]),
 });
 
 export const jobDetailsSchema = z.object({
@@ -42,34 +32,15 @@ export const createJobSchema = z.object({ job_details: jobDetailsSchema });
 export const jobStatusSchema = z.object({
   job_status: z.enum(["active", "closed"]),
 });
-export const applySchema = z.object({ jobId: z.string().uuid() });
 export const recruiterProfileSchema = z.object({
   company_name: z.string().trim().min(1).max(200),
   type_of_organization: z.string().trim().min(1).max(200),
   location: z.string().trim().min(1).max(200),
 });
-export const jobSeekerProfileSchema = z.object({
-  job_title: z.string().trim().min(1),
-  location: z.string().trim().min(1),
-  remote_preference: z.string().trim().min(1),
-});
-export const recruiterQuestionSchema = z.object({
-  question: z.string().trim().min(1),
-});
 export const idParamSchema = z.object({ id: z.string().uuid() });
 export const jobIdParamSchema = z.object({ jobId: z.string().uuid() });
 export const recruiterIdParamSchema = z.object({
   recruiterId: z.string().uuid(),
-});
-
-const pageNumber = z.union([
-  z.string().regex(/^\d+$/),
-  z.number().int().nonnegative(),
-]);
-
-export const recommendedJobsQuerySchema = z.object({
-  limit: pageNumber.optional(),
-  offset: pageNumber.optional(),
 });
 
 export const resumeOutputSchema = z.object({

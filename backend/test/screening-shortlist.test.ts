@@ -97,7 +97,6 @@ describe("screening shortlist", { concurrency: 1 }, () => {
   let exportScreenings: typeof import("../controllers/screeningController.js").exportScreenings;
   let updateStatus: typeof import("../controllers/screeningController.js").updateStatus;
   let viewCv: typeof import("../controllers/screeningController.js").viewCv;
-  let isRecruiter: typeof import("../middlewares/authMiddleware.js").isRecruiter;
   let processScreeningCv: typeof import("../utils/screeningQueue.js").processScreeningCv;
   let cvSigner: typeof import("../utils/signCvDownload.js").cvSigner;
   const signedKeys: string[] = [];
@@ -133,10 +132,10 @@ describe("screening shortlist", { concurrency: 1 }, () => {
       assert.equal(columns.rowCount, 2);
 
       await client.query(
-        `INSERT INTO users (id, email, full_name, role, password_hash, hasprofile, created_at)
-         VALUES ($1, 'ada@example.com', 'Ada Lovelace', 'recruiter', 'x', true, NOW()),
-                ($2, 'lin@example.com', 'Lin', 'recruiter', 'x', true, NOW()),
-                ($3, 'grace@example.com', 'Grace Hopper', 'recruiter', 'x', true, NOW())`,
+        `INSERT INTO users (id, email, full_name, password_hash, created_at)
+         VALUES ($1, 'ada@example.com', 'Ada Lovelace', 'x', NOW()),
+                ($2, 'lin@example.com', 'Lin', 'x', NOW()),
+                ($3, 'grace@example.com', 'Grace Hopper', 'x', NOW())`,
         [adaId, linId, graceId],
       );
       const workspaces = await client.query<{ id: string }>(
@@ -201,14 +200,12 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     }
 
     const controller = await import("../controllers/screeningController.js");
-    const auth = await import("../middlewares/authMiddleware.js");
     const queue = await import("../utils/screeningQueue.js");
     const signer = await import("../utils/signCvDownload.js");
     listScreenings = controller.listScreenings;
     exportScreenings = controller.exportScreenings;
     updateStatus = controller.updateStatus;
     viewCv = controller.viewCv;
-    isRecruiter = auth.isRecruiter;
     processScreeningCv = queue.processScreeningCv;
     cvSigner = signer.cvSigner;
     originalSign = cvSigner.sign;
@@ -225,7 +222,11 @@ describe("screening shortlist", { concurrency: 1 }, () => {
   });
 
   function asRecruiter(id: string, handler: typeof listScreenings, params: Record<string, string>, body?: unknown) {
-    return invoke(handler, { user: { id, role: "recruiter" }, params, body } as Partial<Request>);
+    return invoke(handler, {
+      user: { id, email: "recruiter@example.com", full_name: "Recruiter", has_profile: true },
+      params,
+      body,
+    } as Partial<Request>);
   }
 
   test("ranks by cosine distance, including tied scores of zero", async () => {
@@ -257,15 +258,6 @@ describe("screening shortlist", { concurrency: 1 }, () => {
   });
 
   test("status updates are limited to workspace members and the three decision values", async () => {
-    assert.throws(
-      () => isRecruiter(
-        { user: { id: adaId, role: "job_seeker" } } as Request,
-        {} as Response,
-        (() => undefined) as NextFunction,
-      ),
-      (error: unknown) => (error as { httpCode: number }).httpCode === 403,
-    );
-
     const denied = await asRecruiter(graceId, updateStatus, { id: perfectScreening }, { status: "shortlisted" });
     assert.equal((denied.error as { httpCode: number }).httpCode, 404);
     assert.equal((denied.error as Error).message, "Screening not found.");

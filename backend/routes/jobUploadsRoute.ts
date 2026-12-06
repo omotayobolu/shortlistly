@@ -2,7 +2,6 @@ import express from "express";
 import multer from "multer";
 import { uploadLimits } from "../config/uploadLimits";
 import { addUploads, getBatch, retryBatch } from "../controllers/screeningController";
-import { isRecruiter } from "../middlewares/authMiddleware";
 import { CustomError, HttpStatusCode } from "../utils/error-handler";
 
 const router = express.Router({ mergeParams: true });
@@ -38,8 +37,8 @@ function uploadCvs(req: express.Request, res: express.Response, next: express.Ne
   });
 }
 
-router.post("/", isRecruiter, uploadCvs, addUploads);
-router.get("/:batchId", isRecruiter, getBatch);
-router.post("/:batchId/retry", isRecruiter, retryBatch);
+router.post("/", uploadCvs, addUploads);
+router.get("/:batchId", getBatch);
+router.post("/:batchId/retry", retryBatch);
 
 export default router;

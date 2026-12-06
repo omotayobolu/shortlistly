@@ -39,12 +39,6 @@ const SignIn = () => {
         "/auth/login",
         { email: email.trim(), password }
       );
-      if (!data.user.role) {
-        setError("root.server", {
-          message: "This account has no role set. Create a new account to continue.",
-        });
-        return;
-      }
       dispatch(setUser(data.user));
       navigate(getHomePath(data.user), { replace: true });
     } catch (error) {

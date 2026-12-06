@@ -229,9 +229,9 @@ describe("screening uploads", { concurrency: 1 }, () => {
       await client.query(sqlFile("20261124_upload_batch_file_reason.sql"));
       await client.query(sqlFile("20261125_screening_fit.sql"));
       await client.query(
-        `INSERT INTO users (id, email, full_name, role, password_hash, hasprofile, created_at)
-         VALUES ($1, 'ada@example.com', 'Ada Lovelace', 'recruiter', 'x', true, NOW()),
-                ($2, 'grace@example.com', 'Grace Hopper', 'recruiter', 'x', true, NOW())`,
+        `INSERT INTO users (id, email, full_name, password_hash, created_at)
+         VALUES ($1, 'ada@example.com', 'Ada Lovelace', 'x', NOW()),
+                ($2, 'grace@example.com', 'Grace Hopper', 'x', NOW())`,
         [adaId, graceId],
       );
       const workspaces = await client.query<{ id: string; name: string }>(
@@ -338,7 +338,12 @@ describe("screening uploads", { concurrency: 1 }, () => {
   });
 
   async function asUser(userId: string, handler: typeof createScreening, body: Record<string, unknown>, files: Express.Multer.File[], params: Record<string, string> = {}) {
-    return invoke(handler, { user: { id: userId, role: "recruiter" }, body, files, params } as Partial<Request>);
+    return invoke(handler, {
+      user: { id: userId, email: "recruiter@example.com", full_name: "Recruiter", has_profile: true },
+      body,
+      files,
+      params,
+    } as Partial<Request>);
   }
 
   async function setJobEmbedding(jobId: string) {
@@ -756,20 +761,18 @@ describe("screening uploads", { concurrency: 1 }, () => {
     assert.equal(jobs.length, 0);
   });
 
-  test("resume, job embedding, and screening workers share one pg-boss", async () => {
-    const resumeQueue = await import("../utils/resumeQueue.js");
+  test("job embedding and screening workers share one pg-boss", async () => {
     const jobQueue = await import("../utils/jobEmbeddingQueue.js");
     const screeningQueue = await import("../utils/screeningQueue.js");
     const boss = await import("../utils/queueBoss.js");
-    await resumeQueue.resumeQueue.start();
-    const first = boss.getQueueBoss();
     await jobQueue.jobEmbeddingQueue.start();
+    const first = boss.getQueueBoss();
     await screeningQueue.screeningQueue.start();
     assert.equal(boss.getQueueBoss(), first);
     const queues = await query<{ name: string }>(
-      `SELECT name FROM pgboss.queue WHERE name IN ('resume-processing', 'job-embedding', 'screening-cv') ORDER BY name`,
+      `SELECT name FROM pgboss.queue WHERE name IN ('job-embedding', 'screening-cv') ORDER BY name`,
     );
-    assert.deepEqual(queues.map((row) => row.name), ["job-embedding", "resume-processing", "screening-cv"]);
+    assert.deepEqual(queues.map((row) => row.name), ["job-embedding", "screening-cv"]);
     await boss.stopQueueBoss();
   });
 });

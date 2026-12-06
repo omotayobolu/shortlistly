@@ -38,14 +38,12 @@ const userSlice = createSlice({
   },
 });
 
-export type Role = "job_seeker" | "recruiter";
-
 export type UserType = {
   id: string;
   name: string;
   email: string;
-  role?: Role | null;
-  hasprofile: boolean;
+  full_name?: string;
+  has_profile: boolean;
 };
 
 type UserState = {

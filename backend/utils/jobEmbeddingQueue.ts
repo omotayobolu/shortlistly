@@ -52,18 +52,7 @@ export async function processJobEmbedding(job: { data: EmbeddingJob; retryCount:
     });
     if (!exists) return;
 
-    // Keep the saved vector if scoring fails so retries do not repeat AI calls.
-    await pool.transaction(async (client) => {
-      await client.query(
-        `UPDATE applications AS a
-         SET score = 1 - (js.embedding <=> j.embedding)
-         FROM job_seeker AS js, jobs AS j
-         WHERE a.job_id = $1 AND j.id = a.job_id
-           AND js.user_id = a.job_seeker_id
-           AND js.embedding IS NOT NULL AND j.embedding IS NOT NULL`, [jobId],
-      );
-      await client.query("UPDATE jobs SET embedding_status = 'completed' WHERE id = $1", [jobId]);
-    });
+    await pool.query("UPDATE jobs SET embedding_status = 'completed' WHERE id = $1", [jobId]);
   } catch (error) {
     errorHandler.handleError(error);
     await pool.query("UPDATE jobs SET embedding_status = $1 WHERE id = $2", [

@@ -37,7 +37,10 @@ async function authenticateToken(req: Request, res: Response, next: NextFunction
 
   try {
     const userResult = await pool.query<User>(
-      "SELECT id, email, full_name, role, hasprofile FROM users WHERE id = $1 AND password_hash IS NOT NULL",
+      `SELECT u.id, u.email, u.full_name,
+              EXISTS (SELECT 1 FROM recruiter r WHERE r.user_id = u.id) AS has_profile
+       FROM users u
+       WHERE u.id = $1 AND u.password_hash IS NOT NULL`,
       [userId]
     );
 
@@ -56,28 +59,4 @@ async function authenticateToken(req: Request, res: Response, next: NextFunction
   }
 }
 
-function isRecruiter(req: Request, res: Response, next: NextFunction) {
-  if (req.user.role !== "recruiter") {
-    throw new CustomError(
-      "FORBIDDEN",
-      HttpStatusCode.FORBIDDEN,
-      "Access denied. Only recruiters can perform this action.",
-      true
-    );
-  }
-  next();
-}
-
-function isJobSeeker(req: Request, res: Response, next: NextFunction) {
-  if (req.user.role !== "job_seeker") {
-    throw new CustomError(
-      "FORBIDDEN",
-      HttpStatusCode.FORBIDDEN,
-      "Access denied. Only job seekers can perform this action.",
-      true
-    );
-  }
-  next();
-}
-
-export { authenticateToken, isRecruiter, isJobSeeker };
+export { authenticateToken };
