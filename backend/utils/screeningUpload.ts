@@ -46,10 +46,10 @@ export function fileSha256(buffer: Buffer): string {
 export function roleTextToJob(text: string): { job_title: string; job_description: string } {
   const trimmed = text.trim();
   if (!trimmed) {
-    throw badRequest("Enter a role title or paste a job description.");
+    throw badRequest("Enter a job description.");
   }
   if (trimmed.length > uploadLimits.maxRoleChars) {
-    throw badRequest("That role text is too long.");
+    throw badRequest("That job description is too long.");
   }
   const firstLine = trimmed.split(/\r?\n/, 1)[0]?.trim() ?? trimmed;
   const title = firstLine.length > uploadLimits.maxTitleChars

@@ -22,7 +22,7 @@ export default function NewScreening() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!role.trim()) {
-      setError("Enter a role title or paste a job description.");
+      setError("Enter a job description.");
       return;
     }
     if (files.length === 0) {
@@ -52,7 +52,7 @@ export default function NewScreening() {
       </p>
       <form className="mt-8 max-w-3xl" onSubmit={submit}>
         <label htmlFor="role" className="text-label text-foreground">
-          Role
+          Job description
         </label>
         <Textarea
           id="role"
