@@ -107,6 +107,7 @@ test("PDF resumes are sent to OpenAI as files and DOCX resumes are sent as extra
     assert.equal(bodies.length, 2);
     const pdfBody = bodies[0]!;
     assert.equal(pdfBody.model, "gpt-5.6-terra");
+    assert.deepEqual(pdfBody.reasoning, { effort: "none" });
     assert.equal("max_output_tokens" in pdfBody, false);
     assert.equal(pdfBody.text.format.strict, true);
     assert.deepEqual(pdfBody.text.format.schema, resumeJsonSchema);

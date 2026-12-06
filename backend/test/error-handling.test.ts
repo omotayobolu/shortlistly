@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Request, Response } from "express";
 import { CustomError, HttpStatusCode, errorHandler } from "../utils/error-handler";
+import { logger } from "../utils/logger";
 import errorMiddleware from "../middlewares/errorHandlerMiddleware";
 import { parseResumeText } from "../utils/parseResume";
 import { MulterError } from "multer";
@@ -26,7 +27,8 @@ function response(headersSent = false): MockResponse {
 
 test("expected request errors keep their HTTP status and message", () => {
   const original = errorHandler.handleError;
-  errorHandler.handleError = () => {};
+  let logged = 0;
+  errorHandler.handleError = () => { logged += 1; };
   try {
     const res = response();
     errorMiddleware(
@@ -37,21 +39,27 @@ test("expected request errors keep their HTTP status and message", () => {
     );
     assert.equal(res.statusCode, 400);
     assert.deepEqual(res.body, { error: "Missing details" });
+    assert.equal(logged, 0);
   } finally {
     errorHandler.handleError = original;
   }
 });
 
-test("unexpected errors hide internal details", () => {
-  const original = errorHandler.handleError;
-  errorHandler.handleError = () => {};
+test("unexpected errors hide internal details and log the message and stack", () => {
+  const originalLog = logger.error;
+  const lines: Array<{ message: string; meta?: Record<string, unknown> }> = [];
+  logger.error = (message, meta) => { lines.push({ message, meta }); };
   try {
     const res = response();
-    errorMiddleware(new Error("database secret"), request, res, () => {});
+    errorMiddleware(new Error("database secret", { cause: new Error("connection refused") }), request, res, () => {});
     assert.equal(res.statusCode, 500);
     assert.deepEqual(res.body, { error: "Internal server error" });
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0]?.message, "database secret: connection refused");
+    assert.match(String(lines[0]?.meta?.stack), /database secret/);
+    assert.match(String(lines[0]?.meta?.stack), /connection refused/);
   } finally {
-    errorHandler.handleError = original;
+    logger.error = originalLog;
   }
 });
 

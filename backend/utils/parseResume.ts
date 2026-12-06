@@ -3,6 +3,7 @@ import { z } from "zod";
 import cleanAndParseJSON from "./cleanParseJson";
 import { completionSchema, jobOutputSchema } from "../schemas";
 import { requiredEnv } from "../env";
+import { errorFromResponse } from "./error-handler";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -87,6 +88,7 @@ async function parseResume(content: unknown) {
       },
       body: JSON.stringify({
         model: "gpt-5.6-terra",
+        reasoning: { effort: "none" },
         store: false,
         instructions: instruction,
         input: [{ role: "user", content }],
@@ -100,7 +102,7 @@ async function parseResume(content: unknown) {
         },
       }),
     });
-    if (!response.ok) throw new Error(`OpenAI request failed (${response.status})`);
+    if (!response.ok) throw await errorFromResponse(response, "OpenAI request failed");
     const data: unknown = await response.json();
     const completion = openAIResponseSchema.parse(data);
     if (completion.status !== "completed") throw new Error("OpenAI resume response was incomplete");
@@ -179,17 +181,16 @@ ${job_description}
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "gpt-6",
+          // There is no "gpt-6" model id. Terra is the same model used to read CVs.
+          model: "gpt-5.6-terra",
+          reasoning_effort: "none",
           messages: [{ role: "user", content: prompt }],
         }),
       }
     );
 
+    if (!response.ok) throw await errorFromResponse(response, "OpenAI request failed");
     const data: unknown = await response.json();
-
-    if (!response.ok) {
-      throw new Error(`OpenAI request failed (${response.status})`);
-    }
     const completion = completionSchema.parse(data);
     const raw: unknown = JSON.parse(
       completion.choices[0]!.message.content.replace(/```json|```/g, "").trim()

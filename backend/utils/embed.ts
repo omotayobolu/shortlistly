@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requiredEnv } from "../env";
+import { errorFromResponse } from "./error-handler";
 import type { JobDetails, ResumeProfile } from "../types/domain";
 import { vectorLiteral } from "./vector";
 
@@ -28,7 +29,7 @@ async function embedText(input: string): Promise<number[]> {
       encoding_format: "float",
     }),
   });
-  if (!response.ok) throw new Error(`OpenAI embedding request failed (${response.status})`);
+  if (!response.ok) throw await errorFromResponse(response, "OpenAI embedding request failed");
 
   const data: unknown = await response.json();
   const embedding = embeddingResponseSchema.parse(data).data[0]!.embedding;

@@ -1,6 +1,7 @@
 import type { PgBoss } from "pg-boss" with { "resolution-mode": "import" };
 import { requiredEnv } from "../env";
 import { errorHandler } from "./error-handler";
+import { logger } from "./logger";
 
 // One process-wide pg-boss. Resume, job-embedding, and screening workers share it.
 let boss: PgBoss | null = null;
@@ -38,6 +39,7 @@ async function createBoss(): Promise<PgBoss> {
   const instance = new PgBoss({ connectionString: requiredEnv("DATABASE_URL") });
   instance.on("error", (error) => errorHandler.handleError(error));
   await instance.start();
+  logger.info("pg-boss started");
   return instance;
 }
 

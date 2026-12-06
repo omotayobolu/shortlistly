@@ -14,6 +14,60 @@ type MockPool = {
   transaction: <T>(work: (client: PoolClient) => Promise<T>) => Promise<T>;
 };
 
+test("startup requeues embedding timeouts and leaves live queue jobs alone", async () => {
+  const [{ requeueStuckScreeningFiles, screeningQueue }, db] = await Promise.all([
+    import("../utils/screeningQueue.js"), import("../db.js"),
+  ]);
+  const pool = db.default as unknown as MockPool;
+  const original = { query: pool.query, transaction: pool.transaction, enqueue: screeningQueue.enqueue };
+  const events: string[] = [];
+  pool.query = async (sql, params) => {
+    const text = String(sql);
+    assert.match(text, /pgboss\.job/);
+    assert.match(text, /data->>'batchFileId'/);
+    assert.deepEqual(params, ["The role embedding was not ready within 10 minutes."]);
+    return { rows: [{ id: "failed-file" }, { id: "live-file" }] };
+  };
+  pool.transaction = async (work) => work({ query: async (sql: string, params: unknown[]) => {
+    if (sql.includes("FOR UPDATE")) {
+      assert.match(sql, /SKIP LOCKED/);
+      if (params[0] === "live-file") return { rows: [] };
+      return { rows: [{
+        id: "failed-file", batch_id: "batch", status: "failed",
+        candidate_id: "candidate", screening_id: "screening",
+      }] };
+    }
+    if (sql.includes("UPDATE upload_batch_files")) {
+      assert.match(sql, /status = 'pending'/);
+      events.push("file");
+      return { rows: [] };
+    }
+    if (sql.includes("UPDATE upload_batches")) {
+      assert.match(sql, /failed_files - 1/);
+      events.push("batch");
+      return { rows: [] };
+    }
+    assert.match(sql, /UPDATE candidates/);
+    assert.match(sql, /processing_status <> 'completed'/);
+    assert.deepEqual(params, ["candidate", "queue-id"]);
+    events.push("candidate");
+    return { rows: [] };
+  } } as unknown as PoolClient);
+  screeningQueue.enqueue = async (_client, payload) => {
+    assert.deepEqual(payload, { candidateId: "candidate", screeningId: "screening", batchFileId: "failed-file" });
+    events.push("enqueue");
+    return "queue-id";
+  };
+  try {
+    assert.equal(await requeueStuckScreeningFiles(), 1);
+    assert.deepEqual(events, ["file", "batch", "enqueue", "candidate"]);
+  } finally {
+    pool.query = original.query;
+    pool.transaction = original.transaction;
+    screeningQueue.enqueue = original.enqueue;
+  }
+});
+
 test("terminal file status and batch counters roll back together and retry only once", async () => {
   const [{ finishBatchFile }, db] = await Promise.all([
     import("../utils/screeningQueue.js"), import("../db.js"),

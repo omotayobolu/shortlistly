@@ -31,25 +31,20 @@ class Logger {
   private readonly logger: winston.Logger;
 
   constructor() {
-    const prodTransport = new winston.transports.File({
-      filename: "logs/error.log",
-      level: "error",
-    });
+    const production = process.env.NODE_ENV === "production";
+    // Railway only keeps stdout. A file transport never shows up in deploy logs.
     const transport = new winston.transports.Console({
-      format: formatter,
+      format: production
+        ? winston.format.combine(winston.format.timestamp(), winston.format.json())
+        : formatter,
     });
     this.logger = winston.createLogger({
-      level: process.env.NODE_ENV === "production" ? "info" : "debug",
+      level: production ? "info" : "debug",
       levels: customLevels.levels,
-      format: winston.format.combine(
-        winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
-        winston.format.errors({ stack: true }),
-        winston.format.json()
-      ),
-      transports:
-        process.env.NODE_ENV === "production" ? [prodTransport] : [transport],
+      exitOnError: false,
+      transports: [transport],
     });
-    winston.addColors(customLevels.colors);
+    if (!production) winston.addColors(customLevels.colors);
   }
 
   trace(message: string, meta?: Record<string, unknown>) {

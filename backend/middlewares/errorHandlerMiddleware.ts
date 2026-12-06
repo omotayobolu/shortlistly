@@ -4,9 +4,8 @@ import { MulterError } from "multer";
 import { ZodError } from "zod";
 
 function errorMiddleware(error: unknown, _req: Request, res: Response, next: NextFunction) {
-  errorHandler.handleError(error);
-
   if (res.headersSent) {
+    errorHandler.handleError(error);
     return next(error);
   }
 
@@ -24,14 +23,17 @@ function errorMiddleware(error: unknown, _req: Request, res: Response, next: Nex
   }
 
   if (errorHandler.isTrustedError(error)) {
-    return res.status(error.httpCode || 500).json({
+    const status = error.httpCode || 500;
+    if (status >= 500) errorHandler.handleError(error);
+    return res.status(status).json({
       error: error.message || "Something went wrong!",
     });
-  } else {
-    return res.status(500).json({
-      error: "Internal server error",
-    });
   }
+
+  errorHandler.handleError(error);
+  return res.status(500).json({
+    error: "Internal server error",
+  });
 }
 
 export default errorMiddleware;

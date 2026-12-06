@@ -46,13 +46,38 @@ class APIError extends CustomError {
   }
 }
 
+export function describeError(err: unknown): { message: string; stack: string } {
+  const error = err instanceof Error ? err : new Error(String(err));
+  const cause = error.cause instanceof Error ? error.cause : undefined;
+  const message = cause?.message ? `${error.message}: ${cause.message}` : error.message;
+  const stack = [error.stack, cause?.stack].filter(Boolean).join("\nCaused by: ");
+  return { message, stack };
+}
+
+function upstreamDetail(data: unknown): string {
+  if (!data || typeof data !== "object" || !("error" in data)) return "";
+  const message = (data as { error?: { message?: unknown } }).error?.message;
+  return typeof message === "string" && message.trim() ? `: ${message.trim().slice(0, 240)}` : "";
+}
+
+export function upstreamError(label: string, status: number, data: unknown): Error {
+  return new Error(`${label} (${status})${upstreamDetail(data)}`);
+}
+
+export async function errorFromResponse(response: Response, label: string): Promise<Error> {
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    data = undefined;
+  }
+  return upstreamError(label, response.status, data);
+}
+
 class ErrorHandler {
   handleError(err: unknown): void {
-    const error = err instanceof Error ? err : new Error(String(err));
-    const cause = error.cause instanceof Error ? error.cause.stack : undefined;
-    logger.error(error.message, {
-      stack: [error.stack, cause].filter(Boolean).join("\nCaused by: "),
-    });
+    const described = describeError(err);
+    logger.error(described.message, { stack: described.stack });
   }
 
   isTrustedError(error: unknown): error is CustomError {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { resumeOutputSchema } from "../schemas";
 import { requiredEnv } from "../env";
+import { errorFromResponse } from "./error-handler";
 
 const string = { type: "string" } as const;
 
@@ -97,6 +98,7 @@ export function buildScreenFitRequest(role: string, resume: unknown) {
   const redacted = redactResume(resume);
   return {
     model: "gpt-5.6-terra",
+    reasoning: { effort: "none" },
     store: false,
     instructions: SCREEN_FIT_INSTRUCTIONS,
     input: [{
@@ -150,7 +152,7 @@ export async function assessScreenFit(role: string, resume: unknown): Promise<Sc
     },
     body: JSON.stringify(buildScreenFitRequest(role, resume)),
   });
-  if (!response.ok) throw new Error(`OpenAI screening fit failed (${response.status})`);
+  if (!response.ok) throw await errorFromResponse(response, "OpenAI screening fit failed");
   const data: unknown = await response.json();
   return screenFitFromResponse(data);
 }

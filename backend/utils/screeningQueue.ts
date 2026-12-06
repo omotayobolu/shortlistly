@@ -7,7 +7,8 @@ import pool from "../db";
 import { requiredEnv } from "../env";
 import { resumeOutputSchema } from "../schemas";
 import { embedResume } from "./embed";
-import { errorHandler } from "./error-handler";
+import { describeError } from "./error-handler";
+import { logger } from "./logger";
 import { parseResumeFile } from "./parseResume";
 import { getQueueBoss, queuePolicy, startQueueBoss, stopQueueBoss } from "./queueBoss";
 import { assessScreenFit } from "./screenFit";
@@ -336,6 +337,12 @@ async function deferScore(data: ScreeningCvJob): Promise<void> {
     : new Date(Date.now() + scoreWait.maxMs).toISOString();
   if (Date.parse(deadline) <= Date.now()) {
     await finishBatchFile(data.batchFileId, "failed", scoreTimeoutReason);
+    logger.error("screening score expired", {
+      candidateId: data.candidateId,
+      screeningId: data.screeningId,
+      batchFileId: data.batchFileId,
+      error: scoreTimeoutReason,
+    });
     return;
   }
   await screeningQueue.scheduleScore({
@@ -346,12 +353,49 @@ async function deferScore(data: ScreeningCvJob): Promise<void> {
     scoreDeadline: deadline,
   }, scoreWait.delaySeconds);
   await releaseFile(data.batchFileId);
+  logger.info("screening score deferred", {
+    candidateId: data.candidateId,
+    screeningId: data.screeningId,
+    batchFileId: data.batchFileId,
+    deadline,
+  });
+}
+
+function screeningIds(job: { id: string; data: ScreeningCvJob; retryCount: number }) {
+  return {
+    queueJobId: job.id,
+    candidateId: job.data.candidateId,
+    screeningId: job.data.screeningId,
+    batchFileId: job.data.batchFileId ?? null,
+    retryCount: job.retryCount,
+  };
 }
 
 export async function processScreeningCv(job: { id: string; data: ScreeningCvJob; retryCount: number }): Promise<void> {
+  const ids = screeningIds(job);
+  logger.info("screening job started", {
+    ...ids,
+    reasonOnly: job.data.reasonOnly === true,
+    scoreOnly: job.data.scoreOnly === true,
+  });
+  try {
+    await runScreeningCv(job);
+  } catch (error) {
+    const quiet = error instanceof CandidateStillProcessing || error instanceof ReasonsStillProcessing;
+    if (!quiet || job.retryCount >= queuePolicy.retryLimit) {
+      const described = describeError(error);
+      logger.error("screening job failed", { ...ids, error: described.message, stack: described.stack });
+    }
+    throw error;
+  }
+}
+
+async function runScreeningCv(job: { id: string; data: ScreeningCvJob; retryCount: number }): Promise<void> {
+  const ids = screeningIds(job);
   if (job.data.reasonOnly) {
     await ensureScreeningReasons(job);
     await finishScoredFiles(job.data.candidateId);
+    logger.info("screening job completed", ids);
     return;
   }
   const batchFileId = job.data.batchFileId;
@@ -361,7 +405,10 @@ export async function processScreeningCv(job: { id: string; data: ScreeningCvJob
     [batchFileId],
   );
   const status = file.rows[0]?.status;
-  if (!status || status === "completed" || status === "skipped" || status === "failed") return;
+  if (!status || status === "completed" || status === "skipped" || status === "failed") {
+    logger.info("screening job skipped", { ...ids, status: status ?? "missing" });
+    return;
+  }
 
   await pool.query(
     `UPDATE upload_batch_files SET status = 'processing' WHERE id = $1 AND status = 'pending'`,
@@ -387,17 +434,18 @@ export async function processScreeningCv(job: { id: string; data: ScreeningCvJob
     }
     await scoreReadyScreenings(job.data.candidateId);
     const state = await screeningState(job.data.screeningId);
-    if (!state) return;
+    if (!state) {
+      logger.info("screening job skipped", { ...ids, status: "missing" });
+      return;
+    }
     if (state.score === null) {
       await deferScore(job.data);
       return;
     }
     await ensureScreeningReasons(job);
     await finishScoredFiles(job.data.candidateId);
+    logger.info("screening job completed", ids);
   } catch (error) {
-    if (!(error instanceof CandidateStillProcessing) && !(error instanceof ReasonsStillProcessing)) {
-      errorHandler.handleError(error);
-    }
     if (job.retryCount >= queuePolicy.retryLimit) {
       await finishBatchFile(batchFileId, "failed");
     } else {
@@ -479,14 +527,118 @@ export async function enqueueMissingScreeningReasons(): Promise<void> {
   }
 }
 
+const STUCK_SCREENING_FILES = `
+  SELECT f.id
+  FROM upload_batch_files f
+  JOIN screenings s ON s.id = f.screening_id
+  WHERE s.score IS NULL
+    AND (
+      f.status IN ('pending', 'processing')
+      OR (f.status = 'failed' AND f.reason = $1)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pgboss.job q
+      WHERE q.name = 'screening-cv'
+        AND q.state IN ('created', 'retry', 'active')
+        AND q.data->>'batchFileId' = f.id::text
+    )
+  ORDER BY f.created_at, f.id
+  LIMIT 100`;
+
+// Files left pending after a dead queue job, and files failed only because the
+// role embedding was not ready, are sent again. Live queue jobs are not duplicated.
+export async function requeueStuckScreeningFiles(): Promise<number> {
+  let requeued = 0;
+  for (;;) {
+    const pending = await pool.query<{ id: string }>(STUCK_SCREENING_FILES, [scoreTimeoutReason]);
+    if (pending.rows.length === 0) return requeued;
+    let sentThisPage = 0;
+    for (const candidate of pending.rows) {
+      const sent = await pool.transaction(async (client) => {
+        const locked = await client.query<{
+          id: string;
+          batch_id: string;
+          status: string;
+          candidate_id: string;
+          screening_id: string;
+        }>(
+          `SELECT f.id, f.batch_id, f.status, f.candidate_id, s.id AS screening_id
+           FROM upload_batch_files f
+           JOIN screenings s ON s.id = f.screening_id
+           WHERE f.id = $1
+             AND s.score IS NULL
+             AND (
+               f.status IN ('pending', 'processing')
+               OR (f.status = 'failed' AND f.reason = $2)
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM pgboss.job q
+               WHERE q.name = 'screening-cv'
+                 AND q.state IN ('created', 'retry', 'active')
+                 AND q.data->>'batchFileId' = f.id::text
+             )
+           FOR UPDATE OF f SKIP LOCKED`,
+          [candidate.id, scoreTimeoutReason],
+        );
+        const row = locked.rows[0];
+        if (!row) return false;
+        if (row.status === "failed") {
+          await client.query(
+            `UPDATE upload_batch_files SET status = 'pending', reason = NULL WHERE id = $1`,
+            [row.id],
+          );
+          await client.query(
+            `UPDATE upload_batches
+             SET failed_files = GREATEST(0, failed_files - 1),
+                 status = 'processing',
+                 completed_at = NULL
+             WHERE id = $1`,
+            [row.batch_id],
+          );
+        } else if (row.status === "processing") {
+          await client.query(
+            `UPDATE upload_batch_files SET status = 'pending' WHERE id = $1 AND status = 'processing'`,
+            [row.id],
+          );
+        }
+        const queueJobId = await screeningQueue.enqueue(client, {
+          candidateId: row.candidate_id,
+          screeningId: row.screening_id,
+          batchFileId: row.id,
+        });
+        await client.query(
+          `UPDATE candidates
+           SET processing_status = 'pending', processing_token = NULL, processing_job_id = $2
+           WHERE id = $1 AND processing_status <> 'completed'`,
+          [row.candidate_id, queueJobId],
+        );
+        logger.info("requeued screening", {
+          candidateId: row.candidate_id,
+          screeningId: row.screening_id,
+          batchFileId: row.id,
+          queueJobId,
+        });
+        return true;
+      });
+      if (sent) {
+        requeued += 1;
+        sentThisPage += 1;
+      }
+    }
+    if (pending.rows.length < 100 || sentThisPage === 0) return requeued;
+  }
+}
+
 async function start(): Promise<void> {
   const instance = await startQueueBoss();
   await instance.createQueue(QUEUE, queuePolicy);
   await enqueueUnqueuedCandidates();
   await enqueueMissingScreeningReasons();
+  const requeued = await requeueStuckScreeningFiles();
   await instance.work<ScreeningCvJob>(QUEUE, async ([job]) => {
     if (job) await processScreeningCv(job);
   });
+  logger.info("worker started", { queue: QUEUE, requeued });
 }
 
 async function stop(): Promise<void> {
