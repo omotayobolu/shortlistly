@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "./ui/select";
 import { Textarea } from "./ui/textarea";
-import { CloseCircle } from "iconsax-reactjs";
+import { X } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -110,16 +110,16 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
           maxHeight: "90vh",
           height: "auto",
         }}
-        className="!left-1/2 !-translate-x-1/2 z-50 lg:w-[800px] max-w-full font-inter overflow-y-auto overflow-x-hidden"
+        className="!left-1/2 !-translate-x-1/2 z-50 max-w-full overflow-x-hidden overflow-y-auto lg:w-[800px]"
       >
         <DialogHeader>
           <DialogTitle>Post a New Job Opening</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onsubmit)} className="mt-9">
-          <div className="flex flex-row justify-center items-center gap-8">
-            <div className="w-[345px]">
+          <div className="flex flex-col items-stretch justify-center gap-6 sm:flex-row sm:gap-8">
+            <div className="w-full sm:w-[345px]">
               <label
-                className="text-base font-semibold text-[rgba(96,96,96,1)]"
+                className="text-label text-foreground"
                 htmlFor="jobTitle"
               >
                 Job Title
@@ -132,14 +132,14 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
                 className={`${errors.jobTitle ? "border-red" : ""} mt-1.5`}
               />
               {errors.jobTitle && (
-                <p className="text-xs text-red mt-1">
+                <p className="text-body-sm mt-1 text-destructive">
                   {errors.jobTitle.message}
                 </p>
               )}
             </div>
-            <div className="w-[345px]">
+            <div className="w-full sm:w-[345px]">
               <label
-                className="text-base font-semibold text-[rgba(96,96,96,1)]"
+                className="text-label text-foreground"
                 htmlFor="location"
               >
                 Location
@@ -161,7 +161,7 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
                 />
               </div>
               {errors.location && (
-                <p className="text-xs text-red mt-1">
+                <p className="text-body-sm mt-1 text-destructive">
                   {errors.location.message}
                 </p>
               )}
@@ -169,7 +169,7 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
           </div>
           <div className="mt-6">
             <label
-              className="text-base font-semibold text-[rgba(96,96,96,1)]"
+              className="text-label text-foreground"
               htmlFor="workplaceType"
             >
               Workplace Type
@@ -181,7 +181,7 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
               render={({ field }) => (
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger
-                    className={`w-[345px] mt-1.5 ${
+                    className={`mt-1.5 w-full sm:w-[345px] ${
                       errors.workplaceType ? "border-red" : ""
                     } `}
                   >
@@ -196,14 +196,14 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
               )}
             />
             {errors.workplaceType && (
-              <p className="text-xs text-red mt-1">
+              <p className="text-body-sm mt-1 text-destructive">
                 {errors.workplaceType.message}
               </p>
             )}
           </div>
           <div className="mt-7.5">
             <label
-              className="text-base font-semibold text-[rgba(96,96,96,1)]"
+              className="text-label text-foreground"
               htmlFor="jobDescription"
             >
               Job Description
@@ -212,25 +212,25 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
               {...register("jobDescription", {
                 required: "Job description is required",
               })}
-              className={`${
-                errors.jobDescription ? "border-red" : "border-gray-300"
-              } mt-1.5`}
+              className={`mt-1.5 min-h-48 ${
+                errors.jobDescription ? "border-destructive" : ""
+              }`}
               placeholder="Write whatever details you would like to see in the perfect candidate"
             />
             {errors.jobDescription && (
-              <p className="text-xs text-red mt-1">
+              <p className="text-body-sm mt-1 text-destructive">
                 {errors.jobDescription.message}
               </p>
             )}
           </div>
           <div className="mt-7.5">
             <label
-              className="text-base font-semibold text-[rgba(96,96,96,1)]"
+              className="text-label text-foreground"
               htmlFor="skills"
             >
               Skills
             </label>
-            <div className=" flex flex-row items-start gap-2.5">
+            <div className="flex flex-col items-start gap-3 sm:flex-row">
               <div>
                 <Input
                   type="text"
@@ -238,49 +238,49 @@ const PostJobDIalog = ({ openDialog, setOpenDialog }: PostJobDialogProps) => {
                   onChange={(e) => setSkill(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Enter required skills"
-                  className={`w-[345px] mt-1.5 ${
+                  className={`mt-1.5 w-full sm:w-[345px] ${
                     errors.skills ? "border-red" : ""
                   }`}
                 />
-                <p className="text-sm text-[rgba(96,96,96,1)] mt-1">
+                <p className="text-caption mt-1">
                   Press <strong>Enter</strong> to add a skill
                 </p>
               </div>
               {skills.length > 0 && (
                 <div className="flex flex-wrap gap-x-2 gap-y-4">
                   {skills.map((skill, index) => (
-                    <div
+                    <Button
+                      type="button"
                       key={index}
-                      className="bg-[rgba(239,239,239,1)] py-1 px-3 rounded-4xl flex flex-row items-center gap-2"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => removeSkill(skill)}
+                      className="rounded-full"
                     >
-                      <CloseCircle
-                        size="16"
-                        color="#000000"
-                        variant="Linear"
-                        onClick={() => removeSkill(skill)}
-                        className="cursor-pointer"
-                      />
-                      <p className="font-normal text-sm text-black">{skill}</p>
-                    </div>
+                      <X />
+                      {skill}
+                    </Button>
                   ))}
                 </div>
               )}
             </div>
             {errors.skills && (
-              <p className="text-xs text-red mt-1">{errors.skills.message}</p>
+              <p className="text-body-sm mt-1 text-destructive">{errors.skills.message}</p>
             )}
           </div>
           <DialogFooter>
-            <div className="flex flex-row items-center gap-7.5 mt-10">
+            <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:gap-6">
               <DialogClose asChild>
-                <Button variant="outline" className="py-4.5 px-15">
+                <Button variant="outline" size="md" className="w-full sm:w-auto">
                   Cancel
                 </Button>
               </DialogClose>
               <Button
-                variant={isPosting ? "ghost" : "primary"}
+                variant="primary"
                 type="submit"
-                className="py-4.5 px-15 font-semibold text-lg"
+                size="md"
+                loading={isPosting}
+                className="w-full sm:w-auto"
               >
                 {isPosting ? "Posting..." : "Post Job"}
               </Button>

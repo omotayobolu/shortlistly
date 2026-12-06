@@ -33,14 +33,14 @@ export default function AddRoleCvs({ jobId, onUploaded }: { jobId: string; onUpl
   };
 
   return (
-    <div className="mt-6 rounded-3xl border border-[#E5E5E5] bg-white p-5">
-      <h3 className="text-lg font-medium text-black">Add CVs</h3>
-      <p className="mt-1 text-sm text-[#4A4A4A]">Upload more PDFs, DOCX files, or a zip for this role.</p>
+    <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <h3 className="text-h4 text-foreground">Add CVs</h3>
+      <p className="text-body-sm mt-1 text-muted-foreground">Upload more PDFs, DOCX files, or a zip for this role.</p>
       <div className="mt-4">
         <CvDropzone files={files} onChange={setFiles} disabled={submitting} />
       </div>
-      {error && <p className="mt-3 text-sm text-[#CC2424]">{error}</p>}
-      <Button type="button" variant="primary" className="mt-4" disabled={submitting} onClick={submit}>
+      {error && <p className="text-body-sm mt-3 text-destructive">{error}</p>}
+      <Button type="button" variant="primary" className="mt-4" loading={submitting} onClick={submit}>
         {submitting ? "Uploading..." : "Upload CVs"}
       </Button>
       {batchId && <ScreeningProgress jobId={jobId} batchId={batchId} />}

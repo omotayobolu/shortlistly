@@ -43,7 +43,7 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
 
   if (isError) {
     return (
-      <div className="mt-6 rounded-2xl border border-[#E5E5E5] bg-white p-5" role="alert">
+      <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm" role="alert">
         <p>{getApiErrorMessage(error, "Could not check this upload.")}</p>
         <Button type="button" className="mt-3" onClick={() => queryClient.invalidateQueries({ queryKey: ["upload-batch", jobId, batchId] })}>
           Try again
@@ -54,7 +54,7 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
 
   if (!data) {
     return (
-      <div className="mt-6 rounded-2xl border border-[#E5E5E5] bg-white p-5" role="status">
+      <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm" role="status">
         <p>Checking upload progress...</p>
       </div>
     );
@@ -63,18 +63,18 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
   const running = isRunning(data.status);
 
   return (
-    <div className="mt-6 rounded-2xl border border-[#E5E5E5] bg-white p-5" role="status">
-      <p className="text-lg font-medium text-black">
+    <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm" role="status">
+      <p className="text-h4 text-foreground">
         {running ? "Scoring CVs..." : "Upload finished"}
       </p>
-      <p className="mt-2 text-sm text-[#4A4A4A]">
+      <p className="text-body-sm mt-2 text-muted-foreground">
         {data.processed_files} processed, {data.failed_files} failed, {data.skipped_files} skipped, out of {data.total_files}.
       </p>
       <ul className="mt-4 flex flex-col gap-2">
         {data.files.map((file) => (
           <li key={file.id} className="flex items-start justify-between gap-3 text-sm">
-            <span className="text-black">{file.filename}</span>
-            <span className="text-right text-[#4A4A4A]">
+            <span className="text-foreground">{file.filename}</span>
+            <span className="text-right text-muted-foreground">
               <span className="capitalize">{file.status}</span>
               {file.reason ? <span className="block text-xs">{file.reason}</span> : null}
             </span>
@@ -82,7 +82,7 @@ export default function ScreeningProgress({ jobId, batchId, showRoleLink }: Scre
         ))}
       </ul>
       {data.failed_files > 0 && (
-        <Button type="button" className="mt-4" disabled={retrying} onClick={retry}>
+        <Button type="button" className="mt-4" loading={retrying} onClick={retry}>
           {retrying ? "Retrying..." : "Retry failed CVs"}
         </Button>
       )}

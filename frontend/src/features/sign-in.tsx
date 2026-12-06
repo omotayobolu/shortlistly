@@ -69,7 +69,7 @@ const SignIn = () => {
           </p>
         )}
         <div>
-          <label htmlFor="email" className="block mb-2 font-medium">
+          <label htmlFor="email" className="text-label mb-2 block text-foreground">
             Email
           </label>
           <Input
@@ -84,7 +84,7 @@ const SignIn = () => {
           <FieldError id="email-error" message={errors.email?.message} />
         </div>
         <div>
-          <label htmlFor="password" className="block mb-2 font-medium">
+          <label htmlFor="password" className="text-label mb-2 block text-foreground">
             Password
           </label>
           <PasswordInput
@@ -104,15 +104,16 @@ const SignIn = () => {
           <FieldError id="password-error" message={errors.password?.message} />
         </div>
         {errors.root?.server && (
-          <p role="alert" className="text-red text-sm whitespace-pre-line">
+          <p role="alert" className="text-body-sm whitespace-pre-line text-destructive">
             {errors.root.server.message}
           </p>
         )}
         <Button
           type="submit"
           variant="primary"
-          disabled={isSubmitting}
-          className="w-full h-14 text-lg"
+          size="lg"
+          loading={isSubmitting}
+          className="mt-2 w-full"
         >
           {isSubmitting ? "Please wait..." : "Sign in"}
         </Button>

@@ -3,9 +3,9 @@ import RecruiterSidebar from "./recruiter-sidebar";
 
 const DashboardLayout = () => {
   return (
-    <div className="w-full min-h-screen h-full flex flex-row bg-[rgba(245,247,251,1)] font-inter">
+    <div className="min-h-screen bg-muted md:pl-60">
       <RecruiterSidebar />
-      <div className="w-[85%] ml-[15%]">
+      <div className="min-h-screen pt-14 md:pt-0">
         <Outlet />
       </div>
     </div>

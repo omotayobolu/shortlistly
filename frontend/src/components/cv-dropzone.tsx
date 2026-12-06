@@ -1,4 +1,7 @@
 import { useRef, useState } from "react";
+import { FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type CvDropzoneProps = {
   files: File[];
@@ -29,8 +32,9 @@ export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProp
 
   return (
     <div>
-      <button
+      <Button
         type="button"
+        variant="outline"
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
         onDragOver={(event) => {
@@ -43,15 +47,16 @@ export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProp
           setDragging(false);
           if (!disabled) addFiles(event.dataTransfer.files);
         }}
-        className={`w-full rounded-2xl border-2 border-dashed bg-white px-6 py-10 text-center ${
-          dragging ? "border-purple" : "border-[#E5E5E5]"
-        } disabled:opacity-50`}
+        className={cn(
+          "h-auto w-full flex-col gap-1 rounded-2xl border-2 border-dashed bg-card px-6 py-10 whitespace-normal hover:bg-muted",
+          dragging && "border-purple bg-purple/5"
+        )}
       >
-        <p className="text-lg font-medium text-black">Drop CVs here, or click to choose</p>
-        <p className="mt-2 text-sm text-[#4A4A4A]">
+        <p className="text-h4 text-foreground">Drop CVs here, or click to choose</p>
+        <p className="text-body-sm mt-1 font-normal text-muted-foreground">
           PDF or DOCX, up to 10 MB each. A zip can be up to 50 MB. At most 100 CVs per screening.
         </p>
-      </button>
+      </Button>
       <input
         ref={inputRef}
         type="file"
@@ -68,17 +73,22 @@ export default function CvDropzone({ files, onChange, disabled }: CvDropzoneProp
           {files.map((file) => (
             <li
               key={fileKey(file)}
-              className="flex items-center justify-between rounded-xl border border-[#E5E5E5] bg-white px-4 py-2"
+              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2"
             >
-              <span className="text-sm text-black">{file.name}</span>
-              <button
+              <span className="flex min-w-0 items-center gap-2 text-body-sm text-foreground">
+                <FileText className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{file.name}</span>
+              </span>
+              <Button
                 type="button"
-                className="text-sm text-[#CC2424]"
+                variant="link"
+                size="sm"
+                className="text-destructive hover:text-destructive"
                 onClick={() => onChange(files.filter((item) => fileKey(item) !== fileKey(file)))}
                 disabled={disabled}
               >
                 Remove
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

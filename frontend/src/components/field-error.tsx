@@ -5,7 +5,7 @@ interface FieldErrorProps {
 
 const FieldError = ({ id, message }: FieldErrorProps) =>
   message ? (
-    <p id={id} className="mt-1 text-red text-sm">
+    <p id={id} className="text-body-sm mt-1 text-destructive">
       {message}
     </p>
   ) : null;

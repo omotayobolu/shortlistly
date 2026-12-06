@@ -45,13 +45,13 @@ export default function NewScreening() {
   };
 
   return (
-    <div className="py-18 px-6">
-      <h1 className="text-2xl font-semibold text-black">New screening</h1>
-      <p className="mt-2 max-w-2xl text-[#4A4A4A]">
+    <div className="px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="text-h2 text-foreground">New screening</h1>
+      <p className="text-body mt-2 max-w-2xl text-muted-foreground">
         Paste a job description or a short line, such as “Senior Node developer, 5+ years”, and drop the CVs here. Shortlistly scores each CV. You make the final call.
       </p>
       <form className="mt-8 max-w-3xl" onSubmit={submit}>
-        <label htmlFor="role" className="text-sm font-medium text-black">
+        <label htmlFor="role" className="text-label text-foreground">
           Role
         </label>
         <Textarea
@@ -59,14 +59,14 @@ export default function NewScreening() {
           value={role}
           onChange={(event) => setRole(event.target.value)}
           placeholder="Senior Node developer, 5+ years"
-          className="mt-2 min-h-40 bg-white"
+          className="mt-2 min-h-40 bg-card"
           disabled={submitting}
         />
         <div className="mt-6">
           <CvDropzone files={files} onChange={setFiles} disabled={submitting} />
         </div>
-        {error && <p className="mt-3 text-sm text-[#CC2424]">{error}</p>}
-        <Button type="submit" variant="primary" className="mt-6 px-8" disabled={submitting}>
+        {error && <p className="text-body-sm mt-3 text-destructive">{error}</p>}
+        <Button type="submit" variant="primary" size="md" className="mt-6" loading={submitting}>
           {submitting ? "Starting..." : "Start screening"}
         </Button>
       </form>

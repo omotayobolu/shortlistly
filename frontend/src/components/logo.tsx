@@ -27,8 +27,8 @@ export function Logo({ variant = "lockup", tone = "default", className }: LogoPr
       {variant === "lockup" ? (
         <span
           className={cn(
-            "font-inter text-[1.625rem] font-semibold leading-none tracking-[-0.03em]",
-            tone === "light" ? "text-white" : "text-[#0F172A]",
+            "font-display text-[1.625rem] font-semibold leading-none tracking-[-0.03em]",
+            tone === "light" ? "text-white" : "text-foreground",
           )}
         >
           shortlistly

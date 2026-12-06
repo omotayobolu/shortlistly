@@ -1,40 +1,44 @@
-import { Add, Document, Send } from "iconsax-reactjs";
-import PaperClip from "../assets/paper-icon.svg";
+import { X, FileText, Send, Paperclip } from "lucide-react";
 import { useState } from "react";
 import { useParams } from "react-router";
+import { Button } from "@/components/ui/button";
 
 const Messages = () => {
   const { userId } = useParams();
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
   return (
-    <div className="py-10 px-6 flex flex-row items-start gap-6 font-inter min-h-screen h-full">
-      <div className="w-[30%] h-full">
-        <div className="min-h-[90vh] overflow-y-auto border-2 border-[rgba(229,229,229,1)] rounded-4xl p-8 bg-white">
-          <h2 className="text-black text-2xl font-semibold">Messages</h2>
-          <p className="mt-6.5 text-sm text-[#4A4A4A]">No conversations yet.</p>
+    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col items-stretch gap-4 px-4 py-6 md:min-h-screen lg:flex-row lg:px-6 lg:py-10">
+      <div className="flex w-full lg:w-[32%]">
+        <div className="min-h-48 w-full overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-sm lg:min-h-[calc(100vh-5rem)] lg:p-8">
+          <h2 className="text-h3">Messages</h2>
+          <p className="mt-6 text-muted-foreground">No conversations yet.</p>
         </div>
       </div>
-      <div className="w-[70%] h-full">
+      <div className="flex w-full flex-1 lg:w-[68%]">
         {userId ? (
-          <div className="min-h-[90vh] pt-6 px-11 pb-14 overflow-y-auto border-2 border-[rgba(229,229,229,1)] rounded-4xl bg-white relative">
-            <p className="text-sm text-[#4A4A4A] text-center">
+          <div className="relative min-h-[70vh] flex-1 overflow-y-auto rounded-2xl border border-border bg-card px-4 pt-6 pb-36 shadow-sm sm:px-8">
+            <p className="text-sm text-muted-foreground text-center">
               No messages yet.
             </p>
 
-            <div className="absolute bottom-10 left-6 right-6 p-2.5 border border-[#E5E5E5] bg-[#F5F7FB] rounded-[26px]">
+            <div className="absolute bottom-10 left-6 right-6 p-2.5 border border-border bg-muted rounded-3xl">
               <div className="">
                 {selectedFiles.length > 0 && (
                   <ul className="flex flex-row items-center flex-wrap gap-2">
                     {selectedFiles.map((file, index) => (
                       <li
                         key={index}
-                        className="text-sm relative text-black flex flex-row items-center gap-1 px-2 pt-5 pb-2 border border-[#E5E5E5] rounded-lg bg-white "
+                        className="relative flex items-center gap-2 rounded-lg border border-border bg-card px-3 pt-6 pb-2 text-body-sm text-foreground"
                       >
-                        <Document variant="Linear" className="flex-shrink-0" />
+                        <FileText className="size-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">{file.name}</span>
-                        <button
-                          className="absolute top-1 right-1 cursor-pointer"
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute top-0.5 right-0.5 size-7"
+                          aria-label={`Remove ${file.name}`}
                           onClick={() => {
                             const updatedFiles = selectedFiles.filter(
                               (_, i) => i !== index,
@@ -42,21 +46,16 @@ const Messages = () => {
                             setSelectedFiles(updatedFiles);
                           }}
                         >
-                          <Add
-                            size={20}
-                            color="#000000"
-                            variant="Linear"
-                            className="rotate-45"
-                          />
-                        </button>
+                          <X />
+                        </Button>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-              <div className="flex flex-row items-center w-full">
-                <label htmlFor="attach-file" className="cursor-pointer">
-                  <img src={PaperClip} alt="Attach file" />
+              <div className="flex items-center gap-2 w-full">
+                <label htmlFor="attach-file" className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-background">
+                  <Paperclip className="size-5" />
                   <input
                     type="file"
                     id="attach-file"
@@ -70,18 +69,19 @@ const Messages = () => {
                 </label>
                 <input
                   type="text"
-                  className="w-full bg-transparent outline-none text-base text-black pl-5.5 flex-1"
+                  className="flex-1 bg-transparent outline-none text-base text-foreground placeholder:text-muted-foreground"
+                  placeholder="Type a message..."
                 />
-                <button className="bg-white rounded-[3rem] w-12 h-12 flex items-center justify-center cursor-pointer">
-                  <Send variant="Bold" size={24} color="#434448" />
-                </button>
+                <Button type="button" variant="primary" size="icon" className="rounded-full" aria-label="Send message">
+                  <Send />
+                </Button>
               </div>
             </div>
           </div>
         ) : (
-          <div className="w-full h-full  flex flex-col items-center justify-center gap-6">
-            <div className="border border-border bg-[#F5F7FB] py-2 px-9 rounded-2xl">
-              <h3 className="font-medium text-lg text-[#2B2929]">
+          <div className="flex min-h-[40vh] w-full flex-1 flex-col items-center justify-center gap-6 rounded-2xl border border-border bg-card p-6 shadow-sm lg:min-h-[calc(100vh-5rem)]">
+            <div className="rounded-2xl border border-border bg-muted px-6 py-3">
+              <h3 className="text-h4 text-foreground">
                 Select a chat to start messaging
               </h3>
             </div>

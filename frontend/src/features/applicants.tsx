@@ -166,15 +166,15 @@ const JobApplicants = () => {
   };
 
   return (
-    <div className="py-18 px-6 font-inter">
+    <div className="px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-semibold text-2xl text-black">Shortlist</h2>
-          <p className="mt-2 max-w-2xl text-sm text-[#4A4A4A]">
+          <h2 className="text-h2 text-foreground">Shortlist</h2>
+          <p className="text-body-sm mt-2 max-w-2xl text-muted-foreground">
             These reasons are AI suggestions. A person makes the final decision.
           </p>
         </div>
-        <Button type="button" variant="outline" disabled={!selectedJob || exporting || screenings.length === 0} onClick={exportCsv}>
+        <Button type="button" variant="outline" loading={exporting} disabled={!selectedJob || screenings.length === 0} onClick={exportCsv}>
           {exporting ? "Exporting..." : "Export CSV"}
         </Button>
       </div>
@@ -183,15 +183,15 @@ const JobApplicants = () => {
 
       <div className="mt-7 flex flex-col gap-7 lg:flex-row lg:items-start">
         <div className="lg:w-[70%]">
-          <h3 className="text-xl font-medium text-black">{data?.role.title || "Role"}</h3>
-          <div className="mt-2 max-h-40 overflow-y-auto rounded-3xl border border-[#E5E5E5] bg-white p-5">
-            <p className="whitespace-pre-wrap text-sm text-[#4A4A4A]">{data?.role.description}</p>
+          <h3 className="text-h3 text-foreground">{data?.role.title || "Role"}</h3>
+          <div className="mt-2 max-h-40 overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <p className="text-body-sm whitespace-pre-wrap text-muted-foreground">{data?.role.description}</p>
           </div>
         </div>
         <div className="lg:w-[30%]">
-          <h3 className="text-xl font-medium text-black">Role</h3>
+          <h3 className="text-h3 text-foreground">Role</h3>
           <Select value={selectedJob} onValueChange={(job) => navigate(`/dashboard/applicants/${job}`)}>
-            <SelectTrigger className="mt-2 rounded-none border-gray-300 bg-white text-black">
+            <SelectTrigger className="mt-2 bg-card">
               <SelectValue placeholder="Select a role">
                 {currentJob?.job_title || data?.role.title || "Select a role"}
               </SelectValue>
@@ -208,7 +208,7 @@ const JobApplicants = () => {
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline" className="w-1/2 border-[#610D0D]">Delete role</Button>
+                <Button type="button" variant="destructive" className="w-1/2">Delete role</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -217,14 +217,14 @@ const JobApplicants = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={deleteJob} className="bg-[#e7000b] hover:opacity-90">Delete role</AlertDialogAction>
+                  <AlertDialogAction onClick={deleteJob} className="bg-destructive text-white hover:bg-destructive/90">Delete role</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
           </div>
-          <label className="mt-4 block text-sm font-medium text-black" htmlFor="shortlist-filter">Status</label>
+          <label className="text-label mt-4 block text-foreground" htmlFor="shortlist-filter">Status</label>
           <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-            <SelectTrigger id="shortlist-filter" className="mt-2 bg-white">
+            <SelectTrigger id="shortlist-filter" className="mt-2 bg-card">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -238,9 +238,9 @@ const JobApplicants = () => {
 
       <div className="mt-7 flex flex-col gap-3">
         {isLoading ? <Loading /> : null}
-        {isError ? <p className="text-sm text-[#CC2424]">{getApiErrorMessage(error, "Could not load this shortlist.")}</p> : null}
+        {isError ? <p className="text-body-sm text-destructive">{getApiErrorMessage(error, "Could not load this shortlist.")}</p> : null}
         {!isLoading && !isError && visible.length === 0 ? (
-          <p className="rounded-3xl border border-[#E5E5E5] bg-white p-5 text-sm text-[#4A4A4A]">
+          <p className="rounded-2xl border border-border bg-card p-5 text-body-sm text-muted-foreground shadow-sm">
             {screenings.length === 0 ? "Uploaded CVs for this role show up here, ranked by match." : "No candidates match this filter."}
           </p>
         ) : null}
@@ -248,15 +248,15 @@ const JobApplicants = () => {
           const rank = screenings.findIndex((row) => row.id === item.id) + 1;
           const open = openId === item.id;
           return (
-            <article key={item.id} className="rounded-3xl border border-[#E5E5E5] bg-white p-5">
+            <article key={item.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm text-[#4A4A4A]">#{rank}</p>
-                  <h4 className="text-lg font-medium text-black">{item.name}</h4>
-                  {item.email ? <p className="text-sm text-[#4A4A4A]">{item.email}</p> : null}
+                  <p className="text-caption">#{rank}</p>
+                  <h4 className="text-h4 text-foreground">{item.name}</h4>
+                  {item.email ? <p className="text-body-sm text-muted-foreground">{item.email}</p> : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl font-semibold text-black">
+                  <span className="text-h3 text-foreground">
                     {item.match_percent === null ? "—" : `${item.match_percent}%`}
                   </span>
                   {statusBadge(item.status)}
@@ -264,7 +264,7 @@ const JobApplicants = () => {
                   {item.pipeline === "failed" ? <Badge variant="destructive">failed</Badge> : null}
                 </div>
               </div>
-              <p className="mt-3 text-sm text-[#4A4A4A]">
+              <p className="text-body-sm mt-3 text-muted-foreground">
                 {item.pipeline === "processing"
                   ? "Scoring this CV."
                   : item.pipeline === "failed"
@@ -295,28 +295,28 @@ const JobApplicants = () => {
               {open ? (
                 <div className="mt-4 grid gap-4 text-sm md:grid-cols-3">
                   <div>
-                    <p className="font-medium text-black">Strengths</p>
-                    {item.strengths.length === 0 ? <p className="mt-1 text-[#4A4A4A]">None noted.</p> : (
-                      <ul className="mt-1 list-disc pl-4 text-[#4A4A4A]">
+                    <p className="text-label text-foreground">Strengths</p>
+                    {item.strengths.length === 0 ? <p className="mt-1 text-muted-foreground">None noted.</p> : (
+                      <ul className="mt-1 list-disc pl-4 text-muted-foreground">
                         {item.strengths.map((point) => <li key={point}>{point}</li>)}
                       </ul>
                     )}
                   </div>
                   <div>
-                    <p className="font-medium text-black">Gaps</p>
-                    {item.gaps.length === 0 ? <p className="mt-1 text-[#4A4A4A]">None noted.</p> : (
-                      <ul className="mt-1 list-disc pl-4 text-[#4A4A4A]">
+                    <p className="text-label text-foreground">Gaps</p>
+                    {item.gaps.length === 0 ? <p className="mt-1 text-muted-foreground">None noted.</p> : (
+                      <ul className="mt-1 list-disc pl-4 text-muted-foreground">
                         {item.gaps.map((point) => <li key={point}>{point}</li>)}
                       </ul>
                     )}
                   </div>
                   <div>
-                    <p className="font-medium text-black">Must-haves</p>
-                    {item.must_haves.length === 0 ? <p className="mt-1 text-[#4A4A4A]">The role text did not state any.</p> : (
-                      <ul className="mt-1 flex flex-col gap-2 text-[#4A4A4A]">
+                    <p className="text-label text-foreground">Must-haves</p>
+                    {item.must_haves.length === 0 ? <p className="mt-1 text-muted-foreground">The role text did not state any.</p> : (
+                      <ul className="mt-1 flex flex-col gap-2 text-muted-foreground">
                         {item.must_haves.map((check) => (
                           <li key={check.requirement}>
-                            <span className="font-medium text-black">{check.requirement}</span>
+                            <span className="font-medium text-foreground">{check.requirement}</span>
                             {` · ${check.met}`}
                             {check.evidence ? ` · ${check.evidence}` : ""}
                           </li>

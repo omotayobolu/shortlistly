@@ -56,10 +56,11 @@ const CountrySelect = ({
           role="combobox"
           aria-expanded={open}
           aria-invalid={invalid}
+          variant="outline"
           className={cn(
-            "h-11 sm:h-11 w-full justify-between rounded-xl border bg-[rgba(245,247,251,1)] px-3.5 py-2 text-base font-normal hover:bg-[rgba(245,247,251,1)]",
-            value ? "text-dark-grey" : "text-[rgba(117,120,129,1)]",
-            invalid ? "border-red" : "border-gray-300"
+            "h-11 w-full justify-between bg-input px-3.5 text-base font-normal shadow-xs hover:bg-input",
+            value ? "text-foreground" : "text-muted-foreground",
+            invalid && "border-destructive"
           )}
         >
           <span className="truncate">{value || placeholder}</span>
