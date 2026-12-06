@@ -9,8 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { axiosInstance } from "@/lib/axios-instance";
 import { selectUser, setUser } from "@/store/userSlice";
+import { useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
@@ -22,42 +24,50 @@ interface recruiterProfileForm {
   organizationType: string;
 }
 
+const MAX_COMPANY_LENGTH = 200;
+
 const RecruiterProfile = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
+  const submitLock = useRef(false);
+  const [inFlight, setInFlight] = useState(false);
 
   const {
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<recruiterProfileForm>({
     mode: "onTouched",
   });
 
   const onsubmit = async (data: recruiterProfileForm) => {
-    console.log(data);
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setInFlight(true);
     try {
       const response = await axiosInstance.post(
         "/recruiter/create-profile",
         {
-          company_name: data.companyName,
+          company_name: data.companyName.trim(),
           location: data.companyLocation,
           type_of_organization: data.organizationType,
         }
       );
-      if (response.status === 200) {
-        console.log("Recruiter profile created successfully", response.data);
-        toast.success(response.data.message);
-        dispatch(setUser({ ...user, hasprofile: true }));
-        navigate("/dashboard");
-      } else {
-        console.error("Failed to create recruiter profile");
-      }
-      console.log("Recruiter profile created:", response.data);
+      toast.success(response.data.message);
+      dispatch(setUser({ ...user, hasprofile: true }));
+      navigate("/dashboard");
     } catch (error) {
-      console.error("Error creating recruiter profile:", error);
+      submitLock.current = false;
+      setInFlight(false);
+      const message = getApiErrorMessage(
+        error,
+        "Could not save your profile. Try again."
+      );
+      setError("root.server", { message });
+      toast.error(message);
     }
   };
   return (
@@ -86,7 +96,14 @@ const RecruiterProfile = () => {
                 type="text"
                 placeholder="Company Name"
                 {...register("companyName", {
-                  required: "Please enter your company name.",
+                  validate: (value) => {
+                    const name = (value ?? "").trim();
+                    if (!name) return "Please enter your company name.";
+                    if (name.length > MAX_COMPANY_LENGTH) {
+                      return `Company name must be ${MAX_COMPANY_LENGTH} characters or fewer.`;
+                    }
+                    return true;
+                  },
                 })}
                 className={`${errors.companyName ? "border-red" : ""}`}
               />
@@ -137,6 +154,7 @@ const RecruiterProfile = () => {
                 render={({ field }) => (
                   <Select onValueChange={field.onChange} value={field.value}>
                     <SelectTrigger
+                      id="organizationType"
                       className={`${
                         errors.organizationType
                           ? "border-red"
@@ -197,12 +215,19 @@ const RecruiterProfile = () => {
                 </p>
               )}
             </div> */}
+            {errors.root?.server && (
+              <p role="alert" className="mt-6 text-red text-sm whitespace-pre-line">
+                {errors.root.server.message}
+              </p>
+            )}
             <div className="my-16 text-center">
               <Button
+                type="submit"
                 variant="primary"
+                disabled={isSubmitting || inFlight}
                 className="h-11 px-8 text-base sm:h-16 sm:px-16 sm:text-xl"
               >
-                Create Profile
+                {isSubmitting || inFlight ? "Please wait..." : "Create Profile"}
               </Button>
             </div>
           </form>

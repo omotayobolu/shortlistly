@@ -38,23 +38,32 @@ const createRecruiterProfile = async (req: Request, res: Response, next: NextFun
 
     if (user?.role !== "recruiter") {
       throw new CustomError(
-        "UNAUTHORIZED",
-        HttpStatusCode.UNAUTHORIZED,
+        "FORBIDDEN",
+        HttpStatusCode.FORBIDDEN,
         "Job seekers cannot create a recruiter profile.",
         true
       );
     }
 
-    const result = await pool.query<RecruiterProfileRow>(
-      "INSERT INTO recruiter (user_id, company_name, type_of_organization, location, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING *",
-      [user_id, company_name, type_of_organization, location]
-    );
+    // One row per user. A second submit returns the row already stored.
+    const recruiter = await pool.transaction(async (client) => {
+      const inserted = await client.query<RecruiterProfileRow>(
+        `INSERT INTO recruiter (user_id, company_name, type_of_organization, location, created_at)
+         VALUES ($1, $2, $3, $4, NOW())
+         ON CONFLICT (user_id) DO NOTHING
+         RETURNING id, user_id, company_name, type_of_organization, location, created_at`,
+        [user_id, company_name, type_of_organization, location]
+      );
+      const saved = inserted.rows[0] ?? (await client.query<RecruiterProfileRow>(
+        `SELECT id, user_id, company_name, type_of_organization, location, created_at
+         FROM recruiter WHERE user_id = $1`,
+        [user_id]
+      )).rows[0];
+      if (!saved) throw new Error("Profile insert returned no row");
+      await client.query("UPDATE users SET hasprofile = true WHERE id = $1", [user_id]);
+      return saved;
+    });
 
-    await pool.query("UPDATE users SET hasprofile = true WHERE id = $1", [
-      user_id,
-    ]);
-
-    const recruiter = result.rows[0];
     res
       .status(HttpStatusCode.OK)
       .json({ recruiter, message: "Profile created successfully" });

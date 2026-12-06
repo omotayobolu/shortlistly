@@ -12,6 +12,7 @@ import {
   validateEmail,
 } from "@/lib/validation";
 import { setUser, type UserType } from "@/store/userSlice";
+import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
@@ -43,6 +44,7 @@ function validateFullName(value: string): true | string {
 const SignUp = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const submitLock = useRef(false);
   const {
     register,
     handleSubmit,
@@ -60,6 +62,8 @@ const SignUp = () => {
   });
 
   const onSubmit = async ({ fullName, email, companyName, password }: SignUpFields) => {
+    if (submitLock.current) return;
+    submitLock.current = true;
     const company = companyName.trim();
     try {
       const { data } = await axiosInstance.post<{ user: UserType }>(
@@ -74,6 +78,7 @@ const SignUp = () => {
       dispatch(setUser(data.user));
       navigate(getHomePath(data.user), { replace: true });
     } catch (error) {
+      submitLock.current = false;
       setError("root.server", {
         message: getApiErrorMessage(
           error,

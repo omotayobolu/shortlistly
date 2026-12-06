@@ -44,9 +44,9 @@ export const jobStatusSchema = z.object({
 });
 export const applySchema = z.object({ jobId: z.string().uuid() });
 export const recruiterProfileSchema = z.object({
-  company_name: z.string().trim().min(1),
-  type_of_organization: z.string().trim().min(1),
-  location: z.string().trim().min(1),
+  company_name: z.string().trim().min(1).max(200),
+  type_of_organization: z.string().trim().min(1).max(200),
+  location: z.string().trim().min(1).max(200),
 });
 export const jobSeekerProfileSchema = z.object({
   job_title: z.string().trim().min(1),
