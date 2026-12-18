@@ -89,7 +89,7 @@ function invoke(
 
 type Listed = {
   role: { title: string };
-  screenings: Array<{ id: string; name: string; email: string | null; match_percent: number | null; status: string; pipeline: string }>;
+  screenings: Array<{ id: string; name: string; email: string | null; match_percent: number | null; missing: string; status: string; pipeline: string }>;
 };
 
 describe("screening shortlist", { concurrency: 1 }, () => {
@@ -289,7 +289,7 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     const fartherAt = text.indexOf("Farther");
     const waitingAt = text.indexOf("Waiting");
     assert.ok(perfectAt >= 0 && perfectAt < midAt && midAt < clampedAt && clampedAt < fartherAt && fartherAt < waitingAt);
-    assert.match(text, /100,new,Closest fit\.,"APIs, billing","Said ""SQL"""/);
+    assert.match(text, /100,,new,Closest fit\.,"APIs, billing","Said ""SQL"""/);
     assert.equal(text.includes("leak@example.com"), false);
     assert.equal(text.includes("Leaked"), false);
 
@@ -367,6 +367,13 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     const body = listed.body as Listed;
     assert.deepEqual(body.screenings.map((row) => row.name), ["Mid", "Farther", "Clamped", "Perfect, Ada", "Waiting"]);
     assert.deepEqual(body.screenings.map((row) => row.match_percent), [60, 0, 0, 100, null]);
+    assert.deepEqual(body.screenings.map((row) => row.missing), [
+      "",
+      "",
+      "",
+      "Missing: Node.js/TypeScript",
+      "",
+    ]);
     const saved = await query<{ score: number }>("SELECT score FROM screenings WHERE id = $1", [perfectScreening]);
     assert.equal(Number(saved[0]?.score), 1);
 
@@ -374,6 +381,6 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     const csv = String(exported.body).replace(/^\uFEFF/, "");
     assert.equal(csv.startsWith("Name,Email,Match %"), true);
     assert.ok(csv.indexOf("Mid") < csv.indexOf("Farther") && csv.indexOf("Farther") < csv.indexOf("Perfect, Ada"));
-    assert.match(csv, /ada@example.com,100,/);
+    assert.match(csv, /ada@example.com,100,Node\.js\/TypeScript,new,/);
   });
 });

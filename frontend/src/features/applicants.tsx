@@ -272,6 +272,9 @@ const JobApplicants = () => {
                   {item.pipeline === "processing" ? <Badge variant="warning">processing</Badge> : null}
                   {item.pipeline === "failed" ? <Badge variant="destructive">failed</Badge> : null}
                 </div>
+                {item.missing ? (
+                  <p className="text-body-sm basis-full text-muted-foreground">{item.missing}</p>
+                ) : null}
               </div>
               <p className="text-body-sm mt-3 text-muted-foreground">
                 {item.pipeline === "processing"

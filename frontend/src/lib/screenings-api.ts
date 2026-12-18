@@ -64,6 +64,7 @@ export type RoleScreening = {
   email: string | null;
   filename: string | null;
   match_percent: number | null;
+  missing: string;
   status: ScreeningDecision | "hired";
   summary: string | null;
   strengths: string[];

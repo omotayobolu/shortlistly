@@ -2,6 +2,7 @@ import pool from "../db";
 import { jobIdParamSchema, idParamSchema } from "../schemas";
 import type { MustHaveCheck } from "../types/domain";
 import { CustomError, HttpStatusCode } from "./error-handler";
+import { missingLabel, missingMustHaves } from "./missingLabel";
 import { compareByFinalScore } from "./mustHaveScore";
 import { matchPercent } from "./matchPercent";
 import { cvSigner, CV_URL_TTL_SECONDS } from "./signCvDownload";
@@ -27,6 +28,7 @@ export type ShortlistItem = {
   email: string | null;
   filename: string | null;
   match_percent: number | null;
+  missing: string;
   status: "new" | "shortlisted" | "rejected" | "hired";
   summary: string | null;
   strengths: string[];
@@ -133,6 +135,7 @@ function toItem(row: ListedRow): ShortlistItem {
   const score = readScore(row.score);
   const email = row.email?.trim() ? row.email.trim() : null;
   const filename = row.resume_filename?.trim() ? row.resume_filename.trim() : null;
+  const mustHaves = readMustHaves(row.must_have_checks);
   return {
     id: row.id,
     candidate_id: row.candidate_id,
@@ -140,11 +143,12 @@ function toItem(row: ListedRow): ShortlistItem {
     email,
     filename,
     match_percent: score === null ? null : matchPercent(score),
+    missing: missingLabel(mustHaves),
     status: row.status,
     summary: row.reason_summary?.trim() ? row.reason_summary.trim() : null,
     strengths: row.reason_strengths ?? [],
     gaps: row.reason_gaps ?? [],
-    must_haves: readMustHaves(row.must_have_checks),
+    must_haves: mustHaves,
     pipeline: pipeline(row),
     file_reason: row.file_reason,
   };
@@ -194,6 +198,7 @@ export async function exportRoleScreenings(userId: string, jobId: string): Promi
     name: item.name,
     email: item.email,
     matchPercent: item.match_percent,
+    missing: missingMustHaves(item.must_haves),
     status: item.status,
     summary: item.summary,
     strengths: item.strengths,
