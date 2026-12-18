@@ -72,6 +72,28 @@ test("the fit request omits protected attributes and tells the model to ignore t
   assert.match(encoded, /Backend engineer, Node.js required/);
 });
 
+test("a skills list alone is not proof of a must-have, a strength, or a close match", () => {
+  assert.match(
+    SCREEN_FIT_INSTRUCTIONS,
+    /Do not call a CV a close technical match based only on its skills list/,
+  );
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Do not turn skills-list items into strengths/);
+  assert.match(
+    SCREEN_FIT_INSTRUCTIONS,
+    /Set met to yes when dated work history shows the requirement/,
+  );
+  assert.match(
+    SCREEN_FIT_INSTRUCTIONS,
+    /A skill that appears only in a skills list, with no dated work history behind it, should be marked unclear, not yes/,
+  );
+  assert.match(
+    SCREEN_FIT_INSTRUCTIONS,
+    /Set met to no when the dated history shows the requirement is not met/,
+  );
+  const request = buildScreenFitRequest("Backend engineer, Node.js required", resume);
+  assert.match(JSON.stringify(request), /should be marked unclear, not yes/);
+});
+
 test("csv export quotes commas and quotes and neutralizes formula cells", () => {
   const csv = shortlistCsv([{
     name: "=Perfect, Ada",
