@@ -344,4 +344,36 @@ describe("screening shortlist", { concurrency: 1 }, () => {
       global.fetch = originalFetch;
     }
   });
+
+  test("a core no sorts below a met core requirement without changing the saved percent", async () => {
+    const node = "Strong production experience with Node.js and TypeScript";
+    const years = "5+ years of professional backend engineering experience";
+    await query(
+      "UPDATE screenings SET must_have_checks = $2::jsonb WHERE id = $1",
+      [perfectScreening, JSON.stringify([
+        { requirement: years, met: "yes", evidence: "Eight years." },
+        { requirement: node, met: "no", evidence: "Java only." },
+      ])],
+    );
+    await query(
+      "UPDATE screenings SET must_have_checks = $2::jsonb WHERE id = $1",
+      [fartherScreening, JSON.stringify([
+        { requirement: years, met: "yes", evidence: "Six years." },
+        { requirement: node, met: "yes", evidence: "Node services." },
+      ])],
+    );
+
+    const listed = await asRecruiter(adaId, listScreenings, { jobId });
+    const body = listed.body as Listed;
+    assert.deepEqual(body.screenings.map((row) => row.name), ["Mid", "Farther", "Clamped", "Perfect, Ada", "Waiting"]);
+    assert.deepEqual(body.screenings.map((row) => row.match_percent), [60, 0, 0, 100, null]);
+    const saved = await query<{ score: number }>("SELECT score FROM screenings WHERE id = $1", [perfectScreening]);
+    assert.equal(Number(saved[0]?.score), 1);
+
+    const exported = await asRecruiter(adaId, exportScreenings, { jobId });
+    const csv = String(exported.body).replace(/^\uFEFF/, "");
+    assert.equal(csv.startsWith("Name,Email,Match %"), true);
+    assert.ok(csv.indexOf("Mid") < csv.indexOf("Farther") && csv.indexOf("Farther") < csv.indexOf("Perfect, Ada"));
+    assert.match(csv, /ada@example.com,100,/);
+  });
 });

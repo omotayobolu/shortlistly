@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { compareByFinalScore, finalScore, missesCoreMustHave } from "../utils/mustHaveScore";
 
 const count = z.number().int().nonnegative().nullable();
 
@@ -13,6 +14,12 @@ const mustHaveSchema = z.strictObject({
   unclear: count,
 });
 
+const storedCheckSchema = z.strictObject({
+  requirement: z.string().min(1),
+  met: z.enum(["yes", "no", "unclear"]),
+  estimated: z.boolean().optional(),
+});
+
 const candidateSchema = z.strictObject({
   name: z.string().trim().min(1),
   file: z.string().trim().min(1),
@@ -20,6 +27,7 @@ const candidateSchema = z.strictObject({
   appRank: z.number().int().positive(),
   intendedRank: z.number().int().positive(),
   mustHave: mustHaveSchema.nullable(),
+  checks: z.array(storedCheckSchema).optional(),
 });
 
 const rankingFileSchema = z.object({
@@ -49,6 +57,7 @@ export type RankingReport = {
   top3: string[];
   top5: string[];
   alexanderGrantRank: number;
+  coreMisses?: string[];
 };
 
 function assertUnique(candidates: RankingCandidate[], field: "name" | "file"): void {
@@ -102,6 +111,29 @@ export function loadRankingFile(filePath: string): RankingCandidate[] {
 
 // Equal scores keep the file order and still receive consecutive ranks.
 // The 6 Dec 2026 baseline has no tied scores.
+export function rankByFinalScore(candidates: RankingCandidate[]): RankingReport {
+  if (candidates.some((candidate) => candidate.checks === undefined)) {
+    throw new Error("Final-score ranking needs a checks array for every candidate");
+  }
+  const ranked = candidates.map((candidate, index) => ({ candidate, index }));
+  ranked.sort((left, right) => compareByFinalScore({
+    score: left.candidate.score,
+    checks: left.candidate.checks,
+    distance: null,
+    createdAt: left.index,
+  }, {
+    score: right.candidate.score,
+    checks: right.candidate.checks,
+    distance: null,
+    createdAt: right.index,
+  }));
+  const rows = rowsFromRank(ranked, (candidate) => finalScore(candidate.score, candidate.checks));
+  const coreMisses = ranked.flatMap((entry) => (
+    missesCoreMustHave(entry.candidate.checks) ? [entry.candidate.name] : []
+  ));
+  return reportFromRows(rows, coreMisses);
+}
+
 export function rankBySimilarity(candidates: RankingCandidate[]): RankingReport {
   const ranked = candidates.map((candidate, index) => ({ candidate, index }));
   ranked.sort((left, right) => {
@@ -110,17 +142,27 @@ export function rankBySimilarity(candidates: RankingCandidate[]): RankingReport 
     }
     return left.index - right.index;
   });
-  const rows: RankingRow[] = ranked.map((entry, index) => {
+  return reportFromRows(rowsFromRank(ranked, (candidate) => candidate.score));
+}
+
+function rowsFromRank(
+  ranked: Array<{ candidate: RankingCandidate }>,
+  scoreOf: (candidate: RankingCandidate) => number,
+): RankingRow[] {
+  return ranked.map((entry, index) => {
     const appRank = index + 1;
     return {
       name: entry.candidate.name,
       file: entry.candidate.file,
-      score: entry.candidate.score,
+      score: scoreOf(entry.candidate),
       appRank,
       intendedRank: entry.candidate.intendedRank,
       difference: appRank - entry.candidate.intendedRank,
     };
   });
+}
+
+function reportFromRows(rows: RankingRow[], coreMisses?: string[]): RankingReport {
   const alexander = rows.find((row) => row.name === "Alexander Grant");
   if (alexander === undefined) {
     throw new Error("Alexander Grant is not in this screening");
@@ -133,6 +175,7 @@ export function rankBySimilarity(candidates: RankingCandidate[]): RankingReport 
     top3: rows.slice(0, 3).map((row) => row.name),
     top5: rows.slice(0, 5).map((row) => row.name),
     alexanderGrantRank: alexander.appRank,
+    coreMisses,
   };
 }
 
@@ -160,8 +203,8 @@ function formatDifference(difference: number): string {
   return difference > 0 ? `+${difference}` : String(difference);
 }
 
-export function formatRankingReport(report: RankingReport): string {
-  const headers = ["Candidate", "Score", "App rank", "Intended rank", "Difference"];
+export function formatRankingReport(report: RankingReport, scoreLabel = "Score"): string {
+  const headers = ["Candidate", scoreLabel, "App rank", "Intended rank", "Difference"];
   const body = report.rows.map((row) => [
     row.name,
     row.score.toFixed(4),
@@ -185,6 +228,9 @@ export function formatRankingReport(report: RankingReport): string {
     `Top-3 overlap: ${report.top3Overlap}/3 (${report.top3.join(", ")})`,
     `Top-5 overlap: ${report.top5Overlap}/5 (${report.top5.join(", ")})`,
     `Alexander Grant's rank: ${report.alexanderGrantRank}`,
+    ...(report.coreMisses === undefined
+      ? []
+      : [`Core requirement no: ${report.coreMisses.join(", ") || "none"}`]),
   ].join("\n");
 }
 
@@ -192,6 +238,12 @@ export function defaultBaselinePath(): string {
   const fromCwd = path.resolve("test/fixtures/payhaven/baseline-2026-12-06.json");
   if (existsSync(fromCwd)) return fromCwd;
   return path.resolve(__dirname, "../test/fixtures/payhaven/baseline-2026-12-06.json");
+}
+
+export function defaultFinalScorePath(): string {
+  const fromCwd = path.resolve("test/fixtures/payhaven/final-score-2026-12-06.json");
+  if (existsSync(fromCwd)) return fromCwd;
+  return path.resolve(__dirname, "../test/fixtures/payhaven/final-score-2026-12-06.json");
 }
 
 function isCli(): boolean {
@@ -209,14 +261,25 @@ function recordedRanksMatch(candidates: RankingCandidate[], report: RankingRepor
 
 if (isCli()) {
   try {
-    const requested = process.argv[2];
-    const filePath = requested === undefined ? defaultBaselinePath() : path.resolve(requested);
+    const args = process.argv.slice(2);
+    const finalMode = args.includes("--final");
+    const requested = args.find((arg) => arg !== "--final");
+    const filePath = requested !== undefined
+      ? path.resolve(requested)
+      : finalMode ? defaultFinalScorePath() : defaultBaselinePath();
     const candidates = loadRankingFile(filePath);
-    const report = rankBySimilarity(candidates);
-    console.log(formatRankingReport(report));
-    if (!recordedRanksMatch(candidates, report)) {
-      console.error("Recorded app ranks do not follow similarity score order");
-      process.exitCode = 1;
+    if (!finalMode) {
+      const report = rankBySimilarity(candidates);
+      console.log(formatRankingReport(report));
+      if (!recordedRanksMatch(candidates, report)) {
+        console.error("Recorded app ranks do not follow similarity score order");
+        process.exitCode = 1;
+      }
+    } else {
+      const similarity = rankBySimilarity(candidates);
+      const report = rankByFinalScore(candidates);
+      console.log(formatRankingReport(report, "Final score"));
+      console.log(`Similarity-only Spearman: ${similarity.spearman.toFixed(3)}`);
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);

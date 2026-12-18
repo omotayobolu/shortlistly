@@ -2,6 +2,7 @@ import pool from "../db";
 import { jobIdParamSchema, idParamSchema } from "../schemas";
 import type { MustHaveCheck } from "../types/domain";
 import { CustomError, HttpStatusCode } from "./error-handler";
+import { compareByFinalScore } from "./mustHaveScore";
 import { matchPercent } from "./matchPercent";
 import { cvSigner, CV_URL_TTL_SECONDS } from "./signCvDownload";
 import { shortlistCsv, type CsvScreening } from "./shortlistCsv";
@@ -45,6 +46,8 @@ type ListedRow = {
   reason_gaps: string[] | null;
   must_have_checks: unknown;
   reason_status: string;
+  distance: number | string | null;
+  created_at: Date | string;
   full_name: string | null;
   email: string | null;
   resume_filename: string | null;
@@ -66,6 +69,11 @@ const rankedSql = `
     s.reason_gaps,
     s.must_have_checks,
     s.reason_status,
+    CASE
+      WHEN c.embedding IS NULL OR j.embedding IS NULL THEN NULL
+      ELSE (c.embedding <=> j.embedding)
+    END AS distance,
+    s.created_at,
     c.full_name,
     c.email,
     c.resume_filename,
@@ -86,23 +94,22 @@ const rankedSql = `
     LIMIT 1
   ) f ON true
   WHERE s.job_id = $1
-  ORDER BY
-    CASE WHEN c.embedding IS NULL OR j.embedding IS NULL THEN 1 ELSE 0 END,
-    CASE
-      WHEN c.embedding IS NULL OR j.embedding IS NULL THEN NULL
-      ELSE (c.embedding <=> j.embedding)
-    END ASC NULLS LAST,
-    s.created_at ASC
+  ORDER BY s.created_at ASC
 `;
 
 function notFound(message: string): CustomError {
   return new CustomError("NOT FOUND", HttpStatusCode.NOT_FOUND, message, true);
 }
 
-function readScore(value: number | null): number | null {
+function readScore(value: number | string | null): number | null {
   if (value === null || value === undefined) return null;
   const score = Number(value);
   return Number.isFinite(score) ? score : null;
+}
+
+function createdAtMs(value: Date | string): number {
+  const time = value instanceof Date ? value.getTime() : Date.parse(value);
+  return Number.isFinite(time) ? time : 0;
 }
 
 function readMustHaves(value: unknown): MustHaveCheck[] {
@@ -160,13 +167,24 @@ export async function listRoleScreenings(userId: string, jobId: string) {
   const parsedId = jobIdParamSchema.parse({ jobId }).jobId;
   const job = await ownedJob(userId, parsedId);
   const rows = await pool.query<ListedRow>(rankedSql, [parsedId, userId]);
+  const ranked = [...rows.rows].sort((left, right) => compareByFinalScore({
+    score: readScore(left.score),
+    checks: left.must_have_checks,
+    distance: readScore(left.distance),
+    createdAt: createdAtMs(left.created_at),
+  }, {
+    score: readScore(right.score),
+    checks: right.must_have_checks,
+    distance: readScore(right.distance),
+    createdAt: createdAtMs(right.created_at),
+  }));
   return {
     role: {
       id: job.id,
       title: job.job_title ?? "",
       description: job.job_description ?? "",
     },
-    screenings: rows.rows.map(toItem),
+    screenings: ranked.map(toItem),
   };
 }
 

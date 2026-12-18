@@ -6,12 +6,14 @@ import test from "node:test";
 import {
   formatRankingReport,
   loadRankingFile,
+  rankByFinalScore,
   rankBySimilarity,
   type MustHaveCounts,
 } from "../scripts/checkRanking";
 
 const fixturesDir = path.join(__dirname, "fixtures/payhaven");
 const baselinePath = path.join(fixturesDir, "baseline-2026-12-06.json");
+const finalScorePath = path.join(fixturesDir, "final-score-2026-12-06.json");
 
 const cvFiles = [
   "01-adaeze-okafor.pdf",
@@ -113,6 +115,39 @@ test("the 6 Dec 2026 baseline reproduces that screening's similarity ranking", (
   assert.match(text, /Alexander Grant's rank: 6/);
   assert.match(text, /Sarah Chen\s+0\.5906\s+7\s+4\s+\+3/);
   assert.match(text, /Kwame Asante\s+0\.6691\s+4\s+6\s+-2/);
+});
+
+test("the final score ranks Alexander outside the top 5 and moves Sarah up", () => {
+  const loaded = loadRankingFile(finalScorePath);
+  const similarity = rankBySimilarity(loaded);
+  assert.equal(similarity.spearman.toFixed(3), "0.891");
+  assert.equal(similarity.alexanderGrantRank, 6);
+
+  const report = rankByFinalScore(loaded);
+  assert.deepEqual(report.rows.map((row) => row.name), [
+    "Adaeze Okafor",
+    "Tunde Balogun",
+    "Chioma Nwosu",
+    "Kwame Asante",
+    "Sarah Chen",
+    "Alexander Grant",
+    "Ibrahim Bello",
+    "Priya Sharma",
+    "Fatima Abdullahi",
+    "Emily Walsh",
+  ]);
+  assert.equal(report.alexanderGrantRank > 5, true);
+  assert.equal(report.rows.find((row) => row.name === "Sarah Chen")?.appRank, 5);
+  assert.equal(report.rows.find((row) => row.name === "Tunde Balogun")?.appRank, 2);
+  assert.equal(report.rows.find((row) => row.name === "Chioma Nwosu")?.appRank, 3);
+  assert.equal(report.rows.find((row) => row.name === "Kwame Asante")?.appRank, 4);
+  assert.equal(report.spearman.toFixed(3), "0.915");
+  assert.equal(report.coreMisses?.includes("Alexander Grant"), true);
+  assert.equal(report.coreMisses?.includes("Sarah Chen"), true);
+  assert.equal(report.coreMisses?.includes("Chioma Nwosu"), false);
+  const text = formatRankingReport(report, "Final score");
+  assert.match(text, /Sarah Chen\s+0\.7362\s+5\s+4\s+\+1/);
+  assert.match(text, /Alexander Grant's rank: 6/);
 });
 
 test("must-have counts do not change the similarity ranking", () => {
