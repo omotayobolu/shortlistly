@@ -63,7 +63,7 @@ export type RoleScreening = {
   name: string;
   email: string | null;
   filename: string | null;
-  match_percent: number | null;
+  fit_score: number | null;
   missing: string;
   status: ScreeningDecision | "hired";
   summary: string | null;

@@ -119,8 +119,15 @@ test("job embedding reruns reuse the saved vector without calling AI again", asy
           return { rows: [{ ...details, id: "job-id", job_status: "active", has_embedding: hasEmbedding }] };
         }
         if (sql.includes("SET embedding =")) {
-          assert.match(sql, /summary = \$2/);
-          assert.deepEqual(params, [`[${vector.join(",")}]`, "Build useful services", "job-id"]);
+          assert.match(sql, /summary = \$2, location = \$3, required_skills = \$4, work_type = \$5/);
+          assert.deepEqual(params, [
+            `[${vector.join(",")}]`,
+            "Build useful services",
+            "Lagos",
+            ["Node.js", "TypeScript"],
+            "hybrid",
+            "job-id",
+          ]);
           hasEmbedding = true;
           return { rows: [], rowCount: 1 };
         }
@@ -136,11 +143,21 @@ test("job embedding reruns reuse the saved vector without calling AI again", asy
         assert.equal(body.model, "gpt-5.6-terra");
         assert.equal(body.reasoning_effort, "none");
         assert.match(body.messages[0].content, /Build backend services/);
+        assert.match(body.messages[0].content, /Required skills/);
+        assert.match(body.messages[0].content, /Work type/);
         return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
-          responsibilities: ["Build services"], summary: "Build useful services",
+          responsibilities: ["Build services"],
+          summary: "Build useful services",
+          required_skills: ["Node.js", "TypeScript"],
+          location: "Lagos",
+          work_type: "Hybrid",
         }) } }] }), { status: 200 });
       }
       assert.equal(String(url), "https://api.openai.com/v1/embeddings");
+      const embeddingBody = JSON.parse(String(options?.body));
+      assert.match(embeddingBody.input, /Required Skills: Node\.js, TypeScript/);
+      assert.match(embeddingBody.input, /Location: Lagos/);
+      assert.match(embeddingBody.input, /Work Type: hybrid/);
       return new Response(JSON.stringify({ data: [{ embedding: vector }] }), { status: 200 });
     };
     await processJobEmbedding({ data: { jobId: "job-id" }, retryCount: 0 });

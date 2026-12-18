@@ -10,6 +10,8 @@ import {
   rankBySimilarity,
   type MustHaveCounts,
 } from "../scripts/checkRanking";
+import { matchPercent } from "../utils/matchPercent";
+import { finalScore } from "../utils/mustHaveScore";
 
 const fixturesDir = path.join(__dirname, "fixtures/payhaven");
 const baselinePath = path.join(fixturesDir, "baseline-2026-12-06.json");
@@ -148,6 +150,16 @@ test("the final score ranks Alexander outside the top 5 and moves Sarah up", () 
   const text = formatRankingReport(report, "Final score");
   assert.match(text, /Sarah Chen\s+0\.7362\s+5\s+4\s+\+1/);
   assert.match(text, /Alexander Grant's rank: 6/);
+
+  const shown = report.rows.map((row) => {
+    const candidate = loaded.find((item) => item.name === row.name);
+    if (candidate === undefined) throw new Error(row.name);
+    return matchPercent(finalScore(candidate.score, candidate.checks));
+  });
+  assert.deepEqual(shown, [89, 88, 78, 77, 74, 50, 36, 27, 20, 17]);
+  for (let index = 1; index < shown.length; index += 1) {
+    assert.equal((shown[index] ?? 0) <= (shown[index - 1] ?? 0), true);
+  }
 });
 
 test("must-have counts do not change the similarity ranking", () => {

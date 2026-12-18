@@ -98,7 +98,7 @@ test("csv export quotes commas and quotes and neutralizes formula cells", () => 
   const csv = shortlistCsv([{
     name: "=Perfect, Ada",
     email: "ada@example.com",
-    matchPercent: 100,
+    fitScore: 100,
     missing: "",
     status: "shortlisted",
     summary: "Fits the role.\nSecond line",
@@ -107,7 +107,7 @@ test("csv export quotes commas and quotes and neutralizes formula cells", () => 
   }, {
     name: "Waiting",
     email: null,
-    matchPercent: null,
+    fitScore: null,
     missing: "",
     status: "new",
     summary: null,
@@ -116,7 +116,7 @@ test("csv export quotes commas and quotes and neutralizes formula cells", () => 
   }]);
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const lines = csv.replace(/^\uFEFF/, "").trim().split("\r\n");
-  assert.equal(lines[0], "Name,Email,Match %,Missing,Status,Summary,Strengths,Gaps");
+  assert.equal(lines[0], "Name,Email,Fit score,Missing,Status,Summary,Strengths,Gaps");
   assert.equal(lines[1], `"'=Perfect, Ada",ada@example.com,100,,shortlisted,"Fits the role.\nSecond line","APIs, billing | Said ""SQL""",`);
   assert.equal(lines[2], "Waiting,,,,new,,,");
 });

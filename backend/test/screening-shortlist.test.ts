@@ -89,7 +89,7 @@ function invoke(
 
 type Listed = {
   role: { title: string };
-  screenings: Array<{ id: string; name: string; email: string | null; match_percent: number | null; missing: string; status: string; pipeline: string }>;
+  screenings: Array<{ id: string; name: string; email: string | null; fit_score: number | null; missing: string; status: string; pipeline: string }>;
 };
 
 describe("screening shortlist", { concurrency: 1 }, () => {
@@ -247,7 +247,7 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     assert.equal(listed.error, undefined);
     const body = listed.body as Listed;
     assert.deepEqual(body.screenings.map((row) => row.name), ["Perfect, Ada", "Mid", "Clamped", "Farther", "Waiting"]);
-    assert.deepEqual(body.screenings.map((row) => row.match_percent), [100, 60, 0, 0, null]);
+    assert.deepEqual(body.screenings.map((row) => row.fit_score), [100, 60, 0, 0, null]);
     assert.equal(body.screenings[4]?.pipeline, "processing");
     assert.equal(body.screenings.some((row) => row.name === "Leaked"), false);
     assert.equal(body.screenings[0]?.email, "ada@example.com");
@@ -281,7 +281,7 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     assert.equal(exported.error, undefined);
     assert.match(exported.headers["content-type"] ?? "", /text\/csv/);
     const csv = String(exported.body);
-    assert.equal(csv.startsWith("\uFEFFName,Email,Match %"), true);
+    assert.equal(csv.startsWith("\uFEFFName,Email,Fit score"), true);
     const text = csv.replace(/^\uFEFF/, "");
     const perfectAt = text.indexOf("Perfect, Ada");
     const midAt = text.indexOf("Mid");
@@ -295,7 +295,7 @@ describe("screening shortlist", { concurrency: 1 }, () => {
 
     const denied = await asRecruiter(graceId, exportScreenings, { jobId });
     assert.equal((denied.error as { httpCode: number }).httpCode, 404);
-    assert.equal(shortlistCsv([]).includes("Name,Email,Match %"), true);
+    assert.equal(shortlistCsv([]).includes("Name,Email,Fit score"), true);
   });
 
   test("signed CV urls are minted only for a screening in the caller workspace", async () => {
@@ -366,7 +366,7 @@ describe("screening shortlist", { concurrency: 1 }, () => {
     const listed = await asRecruiter(adaId, listScreenings, { jobId });
     const body = listed.body as Listed;
     assert.deepEqual(body.screenings.map((row) => row.name), ["Mid", "Farther", "Clamped", "Perfect, Ada", "Waiting"]);
-    assert.deepEqual(body.screenings.map((row) => row.match_percent), [60, 0, 0, 100, null]);
+    assert.deepEqual(body.screenings.map((row) => row.fit_score), [60, 60, 0, 70, null]);
     assert.deepEqual(body.screenings.map((row) => row.missing), [
       "",
       "",
@@ -379,8 +379,8 @@ describe("screening shortlist", { concurrency: 1 }, () => {
 
     const exported = await asRecruiter(adaId, exportScreenings, { jobId });
     const csv = String(exported.body).replace(/^\uFEFF/, "");
-    assert.equal(csv.startsWith("Name,Email,Match %"), true);
+    assert.equal(csv.startsWith("Name,Email,Fit score"), true);
     assert.ok(csv.indexOf("Mid") < csv.indexOf("Farther") && csv.indexOf("Farther") < csv.indexOf("Perfect, Ada"));
-    assert.match(csv, /ada@example.com,100,Node\.js\/TypeScript,new,/);
+    assert.match(csv, /ada@example.com,70,Node\.js\/TypeScript,new,/);
   });
 });

@@ -3,7 +3,7 @@ import { jobIdParamSchema, idParamSchema } from "../schemas";
 import type { MustHaveCheck } from "../types/domain";
 import { CustomError, HttpStatusCode } from "./error-handler";
 import { missingLabel, missingMustHaves } from "./missingLabel";
-import { compareByFinalScore } from "./mustHaveScore";
+import { compareByFinalScore, finalScore } from "./mustHaveScore";
 import { matchPercent } from "./matchPercent";
 import { cvSigner, CV_URL_TTL_SECONDS } from "./signCvDownload";
 import { shortlistCsv, type CsvScreening } from "./shortlistCsv";
@@ -27,7 +27,7 @@ export type ShortlistItem = {
   name: string;
   email: string | null;
   filename: string | null;
-  match_percent: number | null;
+  fit_score: number | null;
   missing: string;
   status: "new" | "shortlisted" | "rejected" | "hired";
   summary: string | null;
@@ -142,7 +142,7 @@ function toItem(row: ListedRow): ShortlistItem {
     name: row.full_name?.trim() || filename || "Unnamed candidate",
     email,
     filename,
-    match_percent: score === null ? null : matchPercent(score),
+    fit_score: score === null ? null : matchPercent(finalScore(score, row.must_have_checks)),
     missing: missingLabel(mustHaves),
     status: row.status,
     summary: row.reason_summary?.trim() ? row.reason_summary.trim() : null,
@@ -197,7 +197,7 @@ export async function exportRoleScreenings(userId: string, jobId: string): Promi
   const rows: CsvScreening[] = listed.screenings.map((item) => ({
     name: item.name,
     email: item.email,
-    matchPercent: item.match_percent,
+    fitScore: item.fit_score,
     missing: missingMustHaves(item.must_haves),
     status: item.status,
     summary: item.summary,

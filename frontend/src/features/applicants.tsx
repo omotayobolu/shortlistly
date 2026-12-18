@@ -250,7 +250,7 @@ const JobApplicants = () => {
         {isError ? <p className="text-body-sm text-destructive">{getApiErrorMessage(error, "Could not load this shortlist.")}</p> : null}
         {!isLoading && !isError && visible.length === 0 ? (
           <p className="rounded-2xl border border-border bg-card p-5 text-body-sm text-muted-foreground shadow-sm">
-            {screenings.length === 0 ? "Uploaded CVs for this role show up here, ranked by match." : "No candidates match this filter."}
+            {screenings.length === 0 ? "Uploaded CVs for this role show up here, ranked by fit score." : "No candidates match this filter."}
           </p>
         ) : null}
         {visible.map((item) => {
@@ -265,9 +265,12 @@ const JobApplicants = () => {
                   {item.email ? <p className="text-body-sm text-muted-foreground">{item.email}</p> : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-h3 text-foreground">
-                    {item.match_percent === null ? "—" : `${item.match_percent}%`}
-                  </span>
+                  <div className="text-right">
+                    <p className="text-caption">Fit score</p>
+                    <span className="text-h3 text-foreground">
+                      {item.fit_score === null ? "—" : item.fit_score}
+                    </span>
+                  </div>
                   {statusBadge(item.status)}
                   {item.pipeline === "processing" ? <Badge variant="warning">processing</Badge> : null}
                   {item.pipeline === "failed" ? <Badge variant="destructive">failed</Badge> : null}
