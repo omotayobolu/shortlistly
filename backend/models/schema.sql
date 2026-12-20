@@ -116,33 +116,6 @@ CREATE INDEX IF NOT EXISTS jobs_embedding_hnsw_idx
 
 
 
--- Table: public.notifications
-
--- DROP TABLE IF EXISTS public.notifications;
-
-CREATE TABLE IF NOT EXISTS public.notifications
-(
-    id uuid NOT NULL DEFAULT gen_random_uuid(),
-    user_id uuid NOT NULL,
-    heading character varying(255) COLLATE pg_catalog."default",
-    message text COLLATE pg_catalog."default" NOT NULL,
-    priority character varying(10) COLLATE pg_catalog."default" DEFAULT 'low'::character varying,
-    is_read boolean DEFAULT false,
-    applicant_id uuid,
-    job_id uuid,
-    CONSTRAINT notifications_pkey PRIMARY KEY (id),
-    CONSTRAINT notifications_priority_check CHECK (priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying]::text[]))
-)
-
-TABLESPACE pg_default;
-
-ALTER TABLE IF EXISTS public.notifications
-    OWNER to postgres;
-
-
-
-
-
 -- Table: public.recruiter
 
 -- DROP TABLE IF EXISTS public.recruiter;

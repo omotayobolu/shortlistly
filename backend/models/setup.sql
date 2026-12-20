@@ -134,18 +134,6 @@ CREATE TABLE IF NOT EXISTS public.upload_batch_files (
 CREATE INDEX IF NOT EXISTS upload_batch_files_batch_id_idx
   ON public.upload_batch_files (batch_id);
 
-CREATE TABLE IF NOT EXISTS public.notifications (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL,
-  heading varchar(255),
-  message text NOT NULL,
-  priority varchar(10) DEFAULT 'low'
-    CHECK (priority IN ('low', 'medium', 'high')),
-  is_read boolean DEFAULT false,
-  applicant_id uuid,
-  job_id uuid
-);
-
 -- Existing databases still have the old users table: nullable email, role,
 -- hasprofile, and created_at as timestamp without time zone. Bring that table
 -- in line with the definition above. A fresh database already matches it.
@@ -246,5 +234,8 @@ DROP TABLE IF EXISTS public.recruiter CASCADE;
 DROP TABLE IF EXISTS public.applications CASCADE;
 DROP TABLE IF EXISTS public.job_seeker CASCADE;
 DROP TYPE IF EXISTS public.application_status;
+
+-- Recruiter notifications are unused. The dashboard no longer shows them.
+DROP TABLE IF EXISTS public.notifications CASCADE;
 
 COMMIT;

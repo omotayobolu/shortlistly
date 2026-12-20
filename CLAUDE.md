@@ -60,7 +60,7 @@ There is no test suite: the backend `npm test` is a placeholder that exits 1. To
   - `errorHandlerMiddleware` shows the real message only when `isOperational` is true. Otherwise it responds with a generic 500.
   - Some handlers return `res.status(...).json({ error })` directly instead. Both styles exist.
 - **`db.js`**: exports `{ query }` over a `pg` Pool. Always use parameterized `$1` queries. There is no ORM and there are no migrations.
-- **`models/schema.sql`**: a pgAdmin snapshot, not a runnable migration. Its tables aren't in FK order. It needs `uuid-ossp` (`uuid_generate_v4`) and an `application_status` enum (`Applied | Interviewing | Hired | Rejected`) that the file never defines. Tables: `users`, `recruiter`, `job_seeker`, `jobs`, `applications`, `notifications`.
+- **`models/schema.sql`**: a pgAdmin snapshot, not a runnable migration. Its tables aren't in FK order. It needs `uuid-ossp` (`uuid_generate_v4`) and an `application_status` enum (`Applied | Interviewing | Hired | Rejected`) that the file never defines. Tables: `users`, `recruiter`, `job_seeker`, `jobs`, `applications`.
 
 ### AI / matching pipeline
 
@@ -71,7 +71,7 @@ There is no test suite: the backend `npm test` is a placeholder that exits 1. To
   - Namespace `job`: vector id is the **job id**.
 - **Resume profile creation** runs synchronously before the response, in this order: extract text (PDF via `pdf-parse`, DOCX via `mammoth`; `.doc` isn't supported even though the UI accepts it) → LLM parse → embed → Pinecone upsert → Cloudinary raw upload (`resumes/…`) → insert `job_seeker` → set `users.hasprofile = true`. A failure partway through leaves earlier side effects in place.
 - **Job creation**: inserts the row and responds right away. It then runs `processEmbeddings` fire-and-forget: LLM parse → embed → upsert to the `job` namespace.
-- **Apply**: inserts the application with `score = 0` and responds. It then runs `processApplication` fire-and-forget: fetch both vectors → cosine similarity → update `score` → refresh the recruiter's single "Top Match!" notification. The score shows up later and stays 0 if the job vector wasn't upserted yet.
+- **Apply**: inserts the application with `score = 0` and responds. It then runs `processApplication` fire-and-forget: fetch both vectors → cosine similarity → update `score`. The score shows up later and stays 0 if the job vector wasn't upserted yet.
 - **Recruiter Q&A**: embeds the question → queries the `job_seeker` namespace with topK 10 → keeps only matches that applied to `:jobId` → puts their metadata into the prompt → returns `{ answer }`.
 
 ## Frontend architecture (`frontend/src/`)
@@ -107,8 +107,6 @@ There is no test suite: the backend `npm test` is a placeholder that exits 1. To
 
 ## Known issues (verify before relying on them; fix when touching nearby code)
 
-- `applyToJob` selects only `id` from `jobs` but then reads `recruiter_id`, so it's `undefined`. As a result, top-match notifications never update. `updateHighestMatchNotification` also reads `job.job_title` from a query that selects only `id`.
-- The match score is cosine similarity in the range 0–1, but the notification text treats it as a percentage (`Math.round(score)%`, `score > 60`).
 - `parseJobDescription` returns a `summary`, but nothing writes it to `jobs.summary`, so the frontend's `summary` is always null.
 - `processEmbeddings` calls `next(error)` in its catch block, but `next` isn't in scope.
 - `PATCH /user/update-role` takes `email` from the request body, so any logged-in user can change any user's role. It should use `req.user`.
