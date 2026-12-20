@@ -173,7 +173,7 @@ const JobApplicants = () => {
             These reasons are AI suggestions. A person makes the final decision.
           </p>
         </div>
-        <Button type="button" variant="outline" loading={exporting} disabled={!selectedJob || screenings.length === 0} onClick={exportCsv}>
+        <Button type="button" variant="default" loading={exporting} disabled={!selectedJob || screenings.length === 0} onClick={exportCsv}>
           {exporting ? "Exporting..." : "Export CSV"}
         </Button>
       </div>
