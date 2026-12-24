@@ -39,12 +39,16 @@ function asCheckInputs(checks: unknown): MustHaveCheckInput[] | null {
     const met = metOf(check);
     const requirement = requirementOf(check);
     if (met === null || requirement === null) return null;
+    const shortLabel = (check as { short_label?: unknown }).short_label;
     inputs.push({
       requirement,
       met,
       evidence: typeof (check as { evidence?: unknown }).evidence === "string"
         ? (check as { evidence: string }).evidence
         : "",
+      ...(typeof shortLabel === "string" && shortLabel.trim() !== ""
+        ? { short_label: shortLabel.trim() }
+        : {}),
     });
   }
   return inputs;

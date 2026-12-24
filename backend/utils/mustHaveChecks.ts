@@ -4,6 +4,7 @@ export type MustHaveCheckInput = {
   requirement: string;
   met: MustHaveMet;
   evidence?: string;
+  short_label?: string;
 };
 
 const MET_RANK: Record<MustHaveMet, number> = { no: 0, unclear: 1, yes: 2 };
@@ -59,20 +60,33 @@ function worseMet(left: MustHaveMet, right: MustHaveMet): MustHaveMet {
   return MET_RANK[left] <= MET_RANK[right] ? left : right;
 }
 
+function readShortLabel(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 // Collapse Required Skills that restate a Must-Have into one check.
-// When merging, keep the longer requirement text and the worse met status.
+// When merging, keep the longer requirement text, the worse met status, and a short_label.
 export function dedupeMustHaveChecks<T extends MustHaveCheckInput>(checks: T[]): T[] {
   const out: T[] = [];
   for (const check of checks) {
     const requirement = check.requirement.trim();
     if (requirement === "") continue;
+    const shortLabel = readShortLabel(check.short_label);
     const index = out.findIndex((existing) => requirementsOverlap(existing.requirement, requirement));
     if (index < 0) {
-      out.push({ ...check, requirement });
+      out.push({
+        ...check,
+        requirement,
+        ...(shortLabel !== "" ? { short_label: shortLabel } : {}),
+      });
       continue;
     }
     const existing = out[index]!;
-    const keepLonger = requirement.length > existing.requirement.length ? requirement : existing.requirement;
+    const preferIncoming = requirement.length > existing.requirement.length;
+    const keepLonger = preferIncoming ? requirement : existing.requirement;
+    const keptLabel = preferIncoming
+      ? (shortLabel || readShortLabel(existing.short_label))
+      : (readShortLabel(existing.short_label) || shortLabel);
     const evidence = [existing.evidence, check.evidence]
       .map((value) => (typeof value === "string" ? value.trim() : ""))
       .filter((value) => value !== "")
@@ -81,6 +95,7 @@ export function dedupeMustHaveChecks<T extends MustHaveCheckInput>(checks: T[]):
       ...existing,
       requirement: keepLonger,
       met: worseMet(existing.met, check.met),
+      ...(keptLabel !== "" ? { short_label: keptLabel } : {}),
       ...(evidence !== "" ? { evidence } : {}),
     };
   }

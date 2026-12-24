@@ -1,84 +1,70 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import test from "node:test";
-import { missingLabel, missingMustHaves, shortRequirement } from "../utils/missingLabel";
+import { clipRequirement, missingLabel, missingMustHaves } from "../utils/missingLabel";
 
 const years = "5+ years of professional backend engineering experience";
 const node = "Strong production experience with Node.js and TypeScript";
 const postgres = "Hands-on PostgreSQL (schema design, indexing, transactions)";
-const rest = "Experience designing and documenting REST APIs";
-const aws = "Practical AWS experience in production";
-const tests = "A clear testing habit (unit and integration tests)";
+const board = "Executive and board-level partnership, board reporting, fundraising, budget or P&L.";
+const compliance = "Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)";
 
-function check(requirement: string, met: "yes" | "no" | "unclear") {
-  return { requirement, met, evidence: "" };
+function check(
+  requirement: string,
+  met: "yes" | "no" | "unclear",
+  short_label?: string,
+) {
+  return {
+    requirement,
+    met,
+    evidence: "",
+    ...(short_label !== undefined ? { short_label } : {}),
+  };
 }
 
-test("a years bar shortens to the number, and a stack requirement keeps the language names", () => {
-  assert.equal(shortRequirement(years), "5+ years…");
-  assert.equal(shortRequirement(node), "Node.js/TypeScript");
-  assert.equal(shortRequirement(postgres), "Hands-on PostgreSQL");
-  assert.equal(shortRequirement(rest), "REST APIs");
-  assert.equal(shortRequirement(aws), "AWS");
-  assert.equal(shortRequirement(tests), "A clear testing habit");
-  assert.equal(shortRequirement("2+ years of Kubernetes experience"), "2+ years of Kubernetes experience");
-  assert.equal(
-    shortRequirement("2+ years of hands-on Kubernetes cluster operations in production environments"),
-    "2+ years of hands-on Kubernetes cluster…",
-  );
-  assert.equal(shortRequirement("Production experience with Java and Spring"), "Java/Spring");
-});
-
-test("P&L and compliance acronyms stay intact instead of becoming L. or mid-phrase cuts", () => {
-  assert.equal(
-    shortRequirement("Engineering budget / P&L ownership or direct board-level technical reporting."),
-    "P&L",
-  );
-  assert.equal(
-    shortRequirement("Executive and board-level partnership, board reporting, fundraising, budget or P&L."),
-    "P&L",
-  );
-  assert.equal(
-    shortRequirement("Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)"),
-    "SOC 2 Type II/ISO 27001",
-  );
-  assert.equal(shortRequirement("B2B SaaS or regulated fintech/enterprise product delivery"), "B2B");
+test("missing labels prefer the LLM short_label when present", () => {
   assert.equal(
     missingLabel([
-      check("Executive and board-level partnership, board reporting, fundraising, budget or P&L.", "no"),
-      check("Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)", "no"),
+      check(board, "no", "P&L / board reporting"),
+      check(compliance, "no", "SOC 2 / ISO 27001"),
+      check(years, "yes", "5+ years backend"),
     ]),
-    "Missing: P&L, SOC 2 Type II/ISO 27001",
+    "Missing: P&L / board reporting, SOC 2 / ISO 27001",
   );
   assert.equal(
-    shortRequirement("Experience building and leading an engineering organization of 40+ engineers, including managing managers"),
-    "Experience building and leading an engineering…",
+    missingMustHaves([
+      check(node, "no", "Node.js / TypeScript"),
+      check(years, "unclear", "5+ years backend"),
+    ]),
+    "Node.js / TypeScript",
   );
 });
 
-test("the label lists only checks marked no", () => {
+test("legacy checks without short_label fall back to a plain word-boundary clip", () => {
+  assert.equal(clipRequirement("Hands-on PostgreSQL"), "Hands-on PostgreSQL");
+  assert.equal(
+    clipRequirement(postgres),
+    "Hands-on PostgreSQL (schema design, indexing,…",
+  );
+  assert.equal(
+    clipRequirement("Experience building and leading an engineering organization of 40+ engineers, including managing managers"),
+    "Experience building and leading an engineering…",
+  );
+  assert.equal(
+    missingLabel([
+      check(years, "no"),
+      check(postgres, "no"),
+      check(board, "no"),
+    ]),
+    `Missing: ${clipRequirement(years)}, ${clipRequirement(postgres)}, ${clipRequirement(board)}`,
+  );
   assert.equal(missingLabel([check(years, "yes"), check(node, "unclear")]), "");
   assert.equal(missingLabel([]), "");
   assert.equal(missingLabel(null), "");
-  assert.equal(missingMustHaves([check(node, "no"), check(years, "unclear")]), "Node.js/TypeScript");
-  assert.equal(missingLabel([check(years, "no"), check(postgres, "no")]), "Missing: 5+ years…, Hands-on PostgreSQL");
 });
 
-test("Payhaven labels illustrate the fixture, including its estimated checks", () => {
-  const file = JSON.parse(readFileSync(
-    path.join(__dirname, "fixtures/payhaven/final-score-2026-12-06.json"),
-    "utf8",
-  )) as { candidates: Array<{ name: string; checks: unknown }> };
-  const labels = Object.fromEntries(file.candidates.map((candidate) => [candidate.name, missingLabel(candidate.checks)]));
-  assert.equal(labels["Alexander Grant"], "Missing: 5+ years…");
-  assert.equal(labels["Kwame Asante"], "Missing: Node.js/TypeScript");
-  assert.equal(labels["Adaeze Okafor"], "");
-  assert.equal(labels["Tunde Balogun"], "");
-  assert.equal(labels["Sarah Chen"], "Missing: Node.js/TypeScript");
-  assert.equal(labels["Chioma Nwosu"], "Missing: Hands-on PostgreSQL");
-  assert.equal(labels["Ibrahim Bello"], "Missing: 5+ years…, Hands-on PostgreSQL, AWS, A clear testing habit");
-  assert.equal(labels["Priya Sharma"], "Missing: 5+ years…, Node.js/TypeScript, Hands-on PostgreSQL, REST APIs, A clear testing habit");
-  assert.equal(labels["Fatima Abdullahi"], "Missing: 5+ years…, Node.js/TypeScript, Hands-on PostgreSQL, REST APIs, AWS, A clear testing habit");
-  assert.equal(labels["Emily Walsh"], labels["Fatima Abdullahi"]);
+test("empty short_label strings fall back to the clipped requirement", () => {
+  assert.equal(
+    missingMustHaves([check(board, "no", "   ")]),
+    clipRequirement(board),
+  );
 });

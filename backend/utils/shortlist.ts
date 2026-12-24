@@ -19,6 +19,7 @@ const mustHaveSchema = z.object({
   requirement: z.string(),
   met: z.enum(["yes", "no", "unclear"]),
   evidence: z.string(),
+  short_label: z.string().optional(),
 });
 
 export type ShortlistItem = {

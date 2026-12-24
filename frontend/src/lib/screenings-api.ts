@@ -55,6 +55,7 @@ export type MustHave = {
   requirement: string;
   met: "yes" | "no" | "unclear";
   evidence: string;
+  short_label?: string;
 };
 
 export type RoleScreening = {
