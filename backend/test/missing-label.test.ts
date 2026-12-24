@@ -22,8 +22,39 @@ test("a years bar shortens to the number, and a stack requirement keeps the lang
   assert.equal(shortRequirement(rest), "REST APIs");
   assert.equal(shortRequirement(aws), "AWS");
   assert.equal(shortRequirement(tests), "A clear testing habit");
-  assert.equal(shortRequirement("2+ years of Kubernetes experience"), "2+ years of Kubernetes…");
+  assert.equal(shortRequirement("2+ years of Kubernetes experience"), "2+ years of Kubernetes experience");
+  assert.equal(
+    shortRequirement("2+ years of hands-on Kubernetes cluster operations in production environments"),
+    "2+ years of hands-on Kubernetes cluster…",
+  );
   assert.equal(shortRequirement("Production experience with Java and Spring"), "Java/Spring");
+});
+
+test("P&L and compliance acronyms stay intact instead of becoming L. or mid-phrase cuts", () => {
+  assert.equal(
+    shortRequirement("Engineering budget / P&L ownership or direct board-level technical reporting."),
+    "P&L",
+  );
+  assert.equal(
+    shortRequirement("Executive and board-level partnership, board reporting, fundraising, budget or P&L."),
+    "P&L",
+  );
+  assert.equal(
+    shortRequirement("Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)"),
+    "SOC 2 Type II/ISO 27001",
+  );
+  assert.equal(shortRequirement("B2B SaaS or regulated fintech/enterprise product delivery"), "B2B");
+  assert.equal(
+    missingLabel([
+      check("Executive and board-level partnership, board reporting, fundraising, budget or P&L.", "no"),
+      check("Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)", "no"),
+    ]),
+    "Missing: P&L, SOC 2 Type II/ISO 27001",
+  );
+  assert.equal(
+    shortRequirement("Experience building and leading an engineering organization of 40+ engineers, including managing managers"),
+    "Experience building and leading an engineering…",
+  );
 });
 
 test("the label lists only checks marked no", () => {

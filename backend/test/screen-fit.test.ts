@@ -94,6 +94,38 @@ test("a skills list alone is not proof of a must-have, a strength, or a close ma
   assert.match(JSON.stringify(request), /should be marked unclear, not yes/);
 });
 
+test("must-have instructions prefer the Must-Have section and one check per requirement", () => {
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Must-Have, Must-haves, Must Have Requirements, or Requirements section/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Do not add separate checks from a Required Skills/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /One check per distinct requirement/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Never double-count the same gap/);
+});
+
+test("parseScreenFit collapses Required Skills that restate a must-have", () => {
+  const parsed = parseScreenFit({
+    summary: "Partial fit for the CTO role.",
+    strengths: ["Led a product team."],
+    gaps: ["No SOC 2 ownership."],
+    must_haves: [
+      {
+        requirement: "Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)",
+        met: "unclear",
+        evidence: "Compliance mentioned without ownership.",
+      },
+      { requirement: "SOC 2 Type II.", met: "no", evidence: "Only in the skills list." },
+      { requirement: "ISO 27001.", met: "no", evidence: "Only in the skills list." },
+      {
+        requirement: "10+ years in technology with at least 5+ years in senior engineering leadership",
+        met: "yes",
+        evidence: "Director of Engineering from 2016.",
+      },
+    ],
+  });
+  assert.equal(parsed.must_haves.length, 2);
+  assert.equal(parsed.must_haves[0]?.met, "no");
+  assert.match(parsed.must_haves[0]?.requirement ?? "", /SOC 2 Type II/);
+});
+
 test("csv export quotes commas and quotes and neutralizes formula cells", () => {
   const csv = shortlistCsv([{
     name: "=Perfect, Ada",
