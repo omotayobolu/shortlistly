@@ -85,6 +85,8 @@ export interface MustHaveCheck {
   requirement: string;
   met: "yes" | "no" | "unclear";
   evidence: string;
+  short_label?: string;
+  is_core?: boolean;
 }
 
 export interface JobDetails {

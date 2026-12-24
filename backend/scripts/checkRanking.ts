@@ -18,6 +18,8 @@ const storedCheckSchema = z.strictObject({
   requirement: z.string().min(1),
   met: z.enum(["yes", "no", "unclear"]),
   estimated: z.boolean().optional(),
+  short_label: z.string().optional(),
+  is_core: z.boolean().optional(),
 });
 
 const candidateSchema = z.strictObject({

@@ -9,14 +9,42 @@
       "score": 0.7167,
       "appRank": 1,
       "intendedRank": 1,
-      "mustHave": { "yes": 6, "no": 0, "unclear": 0 },
+      "mustHave": {
+        "yes": 6,
+        "no": 0,
+        "unclear": 0
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "yes" },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "yes" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "yes" },
-        { "requirement": "Practical AWS experience in production", "met": "yes" },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes" }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "yes",
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "yes",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "yes",
+          "is_core": false
+        }
       ]
     },
     {
@@ -25,30 +53,87 @@
       "score": 0.7031,
       "appRank": 2,
       "intendedRank": 2,
-      "mustHave": { "yes": 6, "no": 0, "unclear": 0 },
+      "mustHave": {
+        "yes": 6,
+        "no": 0,
+        "unclear": 0
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "yes" },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "yes" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "yes" },
-        { "requirement": "Practical AWS experience in production", "met": "yes" },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes" }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "yes",
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "yes",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "yes",
+          "is_core": false
+        }
       ]
     },
     {
       "name": "Chioma Nwosu",
       "file": "03-chioma-nwosu.pdf",
-      "score": 0.7030,
+      "score": 0.703,
       "appRank": 3,
       "intendedRank": 3,
       "mustHave": null,
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "yes", "estimated": true },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "yes", "estimated": true },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "yes", "estimated": true },
-        { "requirement": "Practical AWS experience in production", "met": "yes", "estimated": true },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes", "estimated": true }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "yes",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "yes",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        }
       ]
     },
     {
@@ -59,12 +144,41 @@
       "intendedRank": 6,
       "mustHave": null,
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "yes", "estimated": true },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes", "estimated": true },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "yes", "estimated": true },
-        { "requirement": "Practical AWS experience in production", "met": "yes", "estimated": true },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes", "estimated": true }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "yes",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "yes",
+          "estimated": true,
+          "is_core": false
+        }
       ]
     },
     {
@@ -73,14 +187,47 @@
       "score": 0.6441,
       "appRank": 5,
       "intendedRank": 5,
-      "mustHave": { "yes": 0, "no": 4, "unclear": 2 },
+      "mustHave": {
+        "yes": 0,
+        "no": 4,
+        "unclear": 2
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "no", "estimated": true },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "unclear", "estimated": true },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no", "estimated": true },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "unclear" },
-        { "requirement": "Practical AWS experience in production", "met": "no", "estimated": true },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no", "estimated": true }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "no",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "unclear",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "no",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "unclear",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "no",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "no",
+          "estimated": true,
+          "is_core": false
+        }
       ]
     },
     {
@@ -89,14 +236,42 @@
       "score": 0.6249,
       "appRank": 6,
       "intendedRank": 8,
-      "mustHave": { "yes": 0, "no": 1, "unclear": 5 },
+      "mustHave": {
+        "yes": 0,
+        "no": 1,
+        "unclear": 5
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "no" },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "unclear" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "unclear" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "unclear" },
-        { "requirement": "Practical AWS experience in production", "met": "unclear" },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "unclear" }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "unclear",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "unclear",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "unclear",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "unclear",
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "unclear",
+          "is_core": false
+        }
       ]
     },
     {
@@ -105,14 +280,42 @@
       "score": 0.5906,
       "appRank": 7,
       "intendedRank": 4,
-      "mustHave": { "yes": 5, "no": 1, "unclear": 0 },
+      "mustHave": {
+        "yes": 5,
+        "no": 1,
+        "unclear": 0
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "yes" },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "yes" },
-        { "requirement": "Practical AWS experience in production", "met": "yes" },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes" }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "yes",
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "yes",
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "yes",
+          "is_core": false
+        }
       ]
     },
     {
@@ -121,14 +324,48 @@
       "score": 0.5531,
       "appRank": 8,
       "intendedRank": 7,
-      "mustHave": { "yes": null, "no": 5, "unclear": 1 },
+      "mustHave": {
+        "yes": null,
+        "no": 5,
+        "unclear": 1
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "no", "estimated": true },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no", "estimated": true },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no", "estimated": true },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "no", "estimated": true },
-        { "requirement": "Practical AWS experience in production", "met": "unclear", "estimated": true },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no", "estimated": true }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "no",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "no",
+          "estimated": true,
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "no",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "no",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "unclear",
+          "estimated": true,
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "no",
+          "estimated": true,
+          "is_core": false
+        }
       ]
     },
     {
@@ -137,14 +374,42 @@
       "score": 0.4893,
       "appRank": 9,
       "intendedRank": 9,
-      "mustHave": { "yes": 0, "no": 6, "unclear": 0 },
+      "mustHave": {
+        "yes": 0,
+        "no": 6,
+        "unclear": 0
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "no" },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "no" },
-        { "requirement": "Practical AWS experience in production", "met": "no" },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no" }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "no",
+          "is_core": false
+        }
       ]
     },
     {
@@ -153,14 +418,42 @@
       "score": 0.4318,
       "appRank": 10,
       "intendedRank": 10,
-      "mustHave": { "yes": 0, "no": 6, "unclear": 0 },
+      "mustHave": {
+        "yes": 0,
+        "no": 6,
+        "unclear": 0
+      },
       "checks": [
-        { "requirement": "5+ years of professional backend engineering experience", "met": "no" },
-        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
-        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no" },
-        { "requirement": "Experience designing and documenting REST APIs", "met": "no" },
-        { "requirement": "Practical AWS experience in production", "met": "no" },
-        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no" }
+        {
+          "requirement": "5+ years of professional backend engineering experience",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Strong production experience with Node.js and TypeScript",
+          "met": "no",
+          "is_core": true
+        },
+        {
+          "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "Experience designing and documenting REST APIs",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "Practical AWS experience in production",
+          "met": "no",
+          "is_core": false
+        },
+        {
+          "requirement": "A clear testing habit (unit and integration tests)",
+          "met": "no",
+          "is_core": false
+        }
       ]
     }
   ]
