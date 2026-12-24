@@ -10,6 +10,13 @@ import { logger } from "./logger";
 import { getQueueBoss, queuePolicy, startQueueBoss, stopQueueBoss } from "./queueBoss";
 
 const QUEUE = "job-embedding";
+
+// jobs.work_type is varchar(10). Only the three workplace values fit that column.
+function workplace(value: string): "onsite" | "hybrid" | "remote" | null {
+  const text = value.trim().toLowerCase().replace(/[\s-]+/g, "");
+  if (text === "onsite" || text === "hybrid" || text === "remote") return text;
+  return null;
+}
 type EmbeddingJob = { jobId: string };
 type JobToEmbed = JobDetails & { id: string; has_embedding: boolean };
 
@@ -44,10 +51,23 @@ export async function processJobEmbedding(job: { data: EmbeddingJob; retryCount:
       if (!row) return false;
       if (!row.has_embedding) {
         const parsed = await parseJobDescription(row.job_description);
-        const embedding = vectorLiteral(await embedJob({ ...row, responsibilities: parsed.responsibilities }));
+        const location = parsed.location || row.location || null;
+        const requiredSkills = parsed.required_skills.length > 0
+          ? parsed.required_skills
+          : (row.required_skills ?? []);
+        const workType = workplace(parsed.work_type) ?? row.work_type ?? null;
+        const embedding = vectorLiteral(await embedJob({
+          ...row,
+          location: location ?? "",
+          required_skills: requiredSkills,
+          work_type: workType ?? "",
+          responsibilities: parsed.responsibilities,
+        }));
         await client.query(
-          "UPDATE jobs SET embedding = $1::vector, summary = $2 WHERE id = $3",
-          [embedding, parsed.summary, jobId],
+          `UPDATE jobs
+           SET embedding = $1::vector, summary = $2, location = $3, required_skills = $4, work_type = $5
+           WHERE id = $6`,
+          [embedding, parsed.summary, location, requiredSkills, workType, jobId],
         );
       }
       return true;

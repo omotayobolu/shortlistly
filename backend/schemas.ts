@@ -69,6 +69,9 @@ export const resumeOutputSchema = z.object({
 export const jobOutputSchema = z.object({
   responsibilities: z.array(z.string()),
   summary: z.string(),
+  required_skills: z.array(z.string()),
+  location: z.string(),
+  work_type: z.string(),
 });
 
 export const completionSchema = z.object({

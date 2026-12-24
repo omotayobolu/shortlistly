@@ -154,15 +154,27 @@ const parseResumeText = (resumeText: string) => parseResume([
   { type: "input_text", text: resumeText },
 ]);
 
-const parseJobDescription = async (job_description: string): Promise<{ responsibilities: string[]; summary: string }> => {
+const parseJobDescription = async (job_description: string): Promise<{
+  responsibilities: string[];
+  summary: string;
+  required_skills: string[];
+  location: string;
+  work_type: string;
+}> => {
   const prompt = `Extract the following from this job description:
   1. Responsibilities (as an array)
   2. Summary (a brief 5 sentence summary of the job)
+  3. Required skills (as an array of the skills the role requires)
+  4. Location (a short place, or an empty string if the description states none)
+  5. Work type (one of onsite, hybrid, or remote, or an empty string if the description states none)
 
   Respond in this JSON format:
   {
     "responsibilities": [],
-    "summary": ""
+    "summary": "",
+    "required_skills": [],
+    "location": "",
+    "work_type": ""
   }
 
     Job Description:
@@ -196,7 +208,13 @@ ${job_description}
       completion.choices[0]!.message.content.replace(/```json|```/g, "").trim()
     );
     const parsed = jobOutputSchema.parse(raw);
-    return parsed;
+    return {
+      responsibilities: parsed.responsibilities.map((item) => item.trim()).filter((item) => item.length > 0),
+      summary: parsed.summary.trim(),
+      required_skills: parsed.required_skills.map((item) => item.trim()).filter((item) => item.length > 0),
+      location: parsed.location.trim(),
+      work_type: parsed.work_type.trim(),
+    };
   } catch (err) {
     throw new Error("Job description parsing failed", { cause: err });
   }

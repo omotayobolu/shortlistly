@@ -1,0 +1,34 @@
+Senior Backend Engineer (Node.js)
+Payhaven — Lagos, Nigeria
+
+Location: Lagos hybrid (2–3 days in our Yaba office) or fully remote within West Africa Time (WAT) ±2 hours.
+Compensation: NGN 18 million–28 million per year, plus equity, depending on experience. Health cover and a learning stipend are included.
+
+About Payhaven
+Payhaven is a Lagos-based fintech building payment infrastructure for African businesses. We process cards, bank transfers and wallet payouts for merchants across Nigeria and West Africa. Our platform handles ledgers, payout rails and merchant APIs, and we are hiring a Senior Backend Engineer to own and grow these core services.
+
+About the role
+You will design, build and operate backend services written in Node.js and TypeScript. You will work closely with product, risk and other engineers, and you will help set the technical bar for a small, growing team.
+
+Responsibilities
+- Design and implement REST APIs and background jobs for payouts, reconciliations and merchant onboarding
+- Model transactional data in PostgreSQL, including schema design, query performance and data integrity
+- Deploy and operate services on AWS (ECS or similar, S3, RDS, CloudWatch)
+- Write automated tests and take part in code review, on-call and incident response
+- Mentor mid-level and junior engineers, and contribute to technical design documents
+
+Must-haves
+- 5+ years of professional backend engineering experience
+- Strong production experience with Node.js and TypeScript
+- Hands-on PostgreSQL (schema design, indexing, transactions)
+- Experience designing and documenting REST APIs
+- Practical AWS experience in production
+- A clear testing habit (unit and integration tests)
+
+Nice-to-haves
+- Payments or fintech experience (ledgers, webhooks, settlement, PCI-aware design)
+- Redis and message queues (SQS, RabbitMQ or similar)
+- Docker and Kubernetes
+- Mentoring or tech-lead experience
+
+Working hours follow West Africa Time. To apply, send a CV and a short note on a backend system you have owned.

@@ -1,0 +1,167 @@
+{
+  "evaluatedOn": "2026-12-06",
+  "job": "Senior Backend Engineer (Node.js) at Payhaven",
+  "note": "Similarity scores and the mustHave counts are the recorded 6 Dec 2026 figures. checks drive the final-score ranking. A check with estimated true is not a recorded met value. Chioma Nwosu: only PostgreSQL = no is recorded; the other five are estimated yes from the gist that names Node/TS, REST, AWS, and tests and does not name another failure. Kwame Asante: only Node.js/TypeScript = no is recorded; the other five are estimated yes from the gist that names backend, payments, PostgreSQL, and AWS and does not name another failure. Ibrahim Bello: REST = unclear is recorded, and the 0 yes / 4 no / 2 unclear counts are recorded. Those counts plus a named non-core unclear entail at least one core no; which of the remaining checks are no is estimated. Priya Sharma: the 5 no / 1 unclear counts are recorded. Two distinct core checks among six requirements entail at least one core no; which check is the unclear one is estimated. Alexander Grant, Sarah Chen, Fatima Abdullahi, Emily Walsh, Adaeze Okafor, and Tunde Balogun use only recorded results.",
+  "candidates": [
+    {
+      "name": "Adaeze Okafor",
+      "file": "01-adaeze-okafor.pdf",
+      "score": 0.7167,
+      "appRank": 1,
+      "intendedRank": 1,
+      "mustHave": { "yes": 6, "no": 0, "unclear": 0 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "yes" },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "yes" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "yes" },
+        { "requirement": "Practical AWS experience in production", "met": "yes" },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes" }
+      ]
+    },
+    {
+      "name": "Tunde Balogun",
+      "file": "02-tunde-balogun.pdf",
+      "score": 0.7031,
+      "appRank": 2,
+      "intendedRank": 2,
+      "mustHave": { "yes": 6, "no": 0, "unclear": 0 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "yes" },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "yes" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "yes" },
+        { "requirement": "Practical AWS experience in production", "met": "yes" },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes" }
+      ]
+    },
+    {
+      "name": "Chioma Nwosu",
+      "file": "03-chioma-nwosu.pdf",
+      "score": 0.7030,
+      "appRank": 3,
+      "intendedRank": 3,
+      "mustHave": null,
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "yes", "estimated": true },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "yes", "estimated": true },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "yes", "estimated": true },
+        { "requirement": "Practical AWS experience in production", "met": "yes", "estimated": true },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes", "estimated": true }
+      ]
+    },
+    {
+      "name": "Kwame Asante",
+      "file": "07-kwame-asante.pdf",
+      "score": 0.6691,
+      "appRank": 4,
+      "intendedRank": 6,
+      "mustHave": null,
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "yes", "estimated": true },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes", "estimated": true },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "yes", "estimated": true },
+        { "requirement": "Practical AWS experience in production", "met": "yes", "estimated": true },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes", "estimated": true }
+      ]
+    },
+    {
+      "name": "Ibrahim Bello",
+      "file": "05-ibrahim-bello.pdf",
+      "score": 0.6441,
+      "appRank": 5,
+      "intendedRank": 5,
+      "mustHave": { "yes": 0, "no": 4, "unclear": 2 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "no", "estimated": true },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "unclear", "estimated": true },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no", "estimated": true },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "unclear" },
+        { "requirement": "Practical AWS experience in production", "met": "no", "estimated": true },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no", "estimated": true }
+      ]
+    },
+    {
+      "name": "Alexander Grant",
+      "file": "10-alexander-grant.docx",
+      "score": 0.6249,
+      "appRank": 6,
+      "intendedRank": 8,
+      "mustHave": { "yes": 0, "no": 1, "unclear": 5 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "no" },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "unclear" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "unclear" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "unclear" },
+        { "requirement": "Practical AWS experience in production", "met": "unclear" },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "unclear" }
+      ]
+    },
+    {
+      "name": "Sarah Chen",
+      "file": "04-sarah-chen.docx",
+      "score": 0.5906,
+      "appRank": 7,
+      "intendedRank": 4,
+      "mustHave": { "yes": 5, "no": 1, "unclear": 0 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "yes" },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "yes" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "yes" },
+        { "requirement": "Practical AWS experience in production", "met": "yes" },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "yes" }
+      ]
+    },
+    {
+      "name": "Priya Sharma",
+      "file": "06-priya-sharma.docx",
+      "score": 0.5531,
+      "appRank": 8,
+      "intendedRank": 7,
+      "mustHave": { "yes": null, "no": 5, "unclear": 1 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "no", "estimated": true },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no", "estimated": true },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no", "estimated": true },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "no", "estimated": true },
+        { "requirement": "Practical AWS experience in production", "met": "unclear", "estimated": true },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no", "estimated": true }
+      ]
+    },
+    {
+      "name": "Fatima Abdullahi",
+      "file": "08-fatima-abdullahi.docx",
+      "score": 0.4893,
+      "appRank": 9,
+      "intendedRank": 9,
+      "mustHave": { "yes": 0, "no": 6, "unclear": 0 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "no" },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "no" },
+        { "requirement": "Practical AWS experience in production", "met": "no" },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no" }
+      ]
+    },
+    {
+      "name": "Emily Walsh",
+      "file": "09-emily-walsh.pdf",
+      "score": 0.4318,
+      "appRank": 10,
+      "intendedRank": 10,
+      "mustHave": { "yes": 0, "no": 6, "unclear": 0 },
+      "checks": [
+        { "requirement": "5+ years of professional backend engineering experience", "met": "no" },
+        { "requirement": "Strong production experience with Node.js and TypeScript", "met": "no" },
+        { "requirement": "Hands-on PostgreSQL (schema design, indexing, transactions)", "met": "no" },
+        { "requirement": "Experience designing and documenting REST APIs", "met": "no" },
+        { "requirement": "Practical AWS experience in production", "met": "no" },
+        { "requirement": "A clear testing habit (unit and integration tests)", "met": "no" }
+      ]
+    }
+  ]
+}

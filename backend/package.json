@@ -9,7 +9,9 @@
     "build": "tsc -p tsconfig.json",
     "backfill:embeddings": "node dist/scripts/backfillEmbeddings.js",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "check:ranking": "tsx scripts/checkRanking.ts",
+    "check:ranking:final": "tsx scripts/checkRanking.ts --final"
   },
   "keywords": [],
   "author": "",

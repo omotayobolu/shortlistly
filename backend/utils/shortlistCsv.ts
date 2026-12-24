@@ -1,7 +1,8 @@
 export type CsvScreening = {
   name: string;
   email: string | null;
-  matchPercent: number | null;
+  fitScore: number | null;
+  missing: string;
   status: string;
   summary: string | null;
   strengths: string[];
@@ -19,13 +20,14 @@ function joinNotes(notes: string[]): string {
 }
 
 export function shortlistCsv(rows: CsvScreening[]): string {
-  const header = ["Name", "Email", "Match %", "Status", "Summary", "Strengths", "Gaps"];
+  const header = ["Name", "Email", "Fit score", "Missing", "Status", "Summary", "Strengths", "Gaps"];
   const lines = [
     header.join(","),
     ...rows.map((row) => [
       row.name,
       row.email ?? "",
-      row.matchPercent === null ? "" : String(row.matchPercent),
+      row.fitScore === null ? "" : String(row.fitScore),
+      row.missing,
       row.status,
       row.summary ?? "",
       joinNotes(row.strengths),
