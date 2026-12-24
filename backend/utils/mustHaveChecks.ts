@@ -5,6 +5,7 @@ export type MustHaveCheckInput = {
   met: MustHaveMet;
   evidence?: string;
   short_label?: string;
+  is_core?: boolean;
 };
 
 const MET_RANK: Record<MustHaveMet, number> = { no: 0, unclear: 1, yes: 2 };
@@ -64,8 +65,15 @@ function readShortLabel(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function mergeIsCore(left?: boolean, right?: boolean): boolean | undefined {
+  if (left === true || right === true) return true;
+  if (left === false || right === false) return false;
+  return undefined;
+}
+
 // Collapse Required Skills that restate a Must-Have into one check.
-// When merging, keep the longer requirement text, the worse met status, and a short_label.
+// When merging, keep the longer requirement, worse met status, a short_label,
+// and is_core true if any collapsed check was core.
 export function dedupeMustHaveChecks<T extends MustHaveCheckInput>(checks: T[]): T[] {
   const out: T[] = [];
   for (const check of checks) {
@@ -78,6 +86,7 @@ export function dedupeMustHaveChecks<T extends MustHaveCheckInput>(checks: T[]):
         ...check,
         requirement,
         ...(shortLabel !== "" ? { short_label: shortLabel } : {}),
+        ...(typeof check.is_core === "boolean" ? { is_core: check.is_core } : {}),
       });
       continue;
     }
@@ -87,6 +96,7 @@ export function dedupeMustHaveChecks<T extends MustHaveCheckInput>(checks: T[]):
     const keptLabel = preferIncoming
       ? (shortLabel || readShortLabel(existing.short_label))
       : (readShortLabel(existing.short_label) || shortLabel);
+    const isCore = mergeIsCore(existing.is_core, check.is_core);
     const evidence = [existing.evidence, check.evidence]
       .map((value) => (typeof value === "string" ? value.trim() : ""))
       .filter((value) => value !== "")
@@ -96,6 +106,7 @@ export function dedupeMustHaveChecks<T extends MustHaveCheckInput>(checks: T[]):
       requirement: keepLonger,
       met: worseMet(existing.met, check.met),
       ...(keptLabel !== "" ? { short_label: keptLabel } : {}),
+      ...(typeof isCore === "boolean" ? { is_core: isCore } : {}),
       ...(evidence !== "" ? { evidence } : {}),
     };
   }

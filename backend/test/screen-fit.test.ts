@@ -36,6 +36,7 @@ const fit = {
   must_haves: [{
     requirement: "Node.js",
     short_label: "Node.js",
+    is_core: true,
     met: "yes",
     evidence: "Skills list Node.js.",
   }],
@@ -47,18 +48,18 @@ test("structured screening fit accepts a bounded payload and rejects invalid one
   assert.deepEqual(screenFitJsonSchema.required, ["summary", "strengths", "gaps", "must_haves"]);
   assert.deepEqual(
     screenFitJsonSchema.properties.must_haves.items.required,
-    ["requirement", "short_label", "met", "evidence"],
+    ["requirement", "short_label", "is_core", "met", "evidence"],
   );
   assert.throws(() => parseScreenFit({ ...fit, summary: "  " }), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({ ...fit, strengths: ["a", "b", "c", "d"] }), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({ ...fit, gaps: ["a", "b", "c", "d"] }), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({
     ...fit,
-    must_haves: [{ requirement: "Node.js", short_label: "Node.js", met: "maybe", evidence: "" }],
+    must_haves: [{ requirement: "Node.js", short_label: "Node.js", is_core: true, met: "maybe", evidence: "" }],
   }), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({
     ...fit,
-    must_haves: [{ requirement: "Node.js", met: "yes", evidence: "Shown." }],
+    must_haves: [{ requirement: "Node.js", short_label: "Node.js", met: "yes", evidence: "Shown." }],
   }), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({ summary: "Ok.", strengths: [], gaps: [] }), /Invalid screening fit JSON/);
   assert.deepEqual(screenFitFromResponse({
@@ -114,9 +115,11 @@ test("must-have instructions prefer the Must-Have section and one check per requ
   assert.match(SCREEN_FIT_INSTRUCTIONS, /Never double-count the same gap/);
   assert.match(SCREEN_FIT_INSTRUCTIONS, /short_label to a concise 2-4 word/);
   assert.match(SCREEN_FIT_INSTRUCTIONS, /P&L \/ board reporting/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Set is_core to true only for non-negotiable foundational bars/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Set is_core to false for secondary or supporting requirements/);
 });
 
-test("parseScreenFit collapses Required Skills that restate a must-have and keeps short_label", () => {
+test("parseScreenFit collapses Required Skills that restate a must-have and keeps short_label and is_core", () => {
   const parsed = parseScreenFit({
     summary: "Partial fit for the CTO role.",
     strengths: ["Led a product team."],
@@ -125,24 +128,28 @@ test("parseScreenFit collapses Required Skills that restate a must-have and keep
       {
         requirement: "Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)",
         short_label: "SOC 2 / ISO 27001",
+        is_core: false,
         met: "unclear",
         evidence: "Compliance mentioned without ownership.",
       },
       {
         requirement: "SOC 2 Type II.",
         short_label: "SOC 2",
+        is_core: false,
         met: "no",
         evidence: "Only in the skills list.",
       },
       {
         requirement: "ISO 27001.",
         short_label: "ISO 27001",
+        is_core: false,
         met: "no",
         evidence: "Only in the skills list.",
       },
       {
         requirement: "10+ years in technology with at least 5+ years in senior engineering leadership",
         short_label: "10+ years tech leadership",
+        is_core: true,
         met: "yes",
         evidence: "Director of Engineering from 2016.",
       },
@@ -152,7 +159,9 @@ test("parseScreenFit collapses Required Skills that restate a must-have and keep
   assert.equal(parsed.must_haves[0]?.met, "no");
   assert.match(parsed.must_haves[0]?.requirement ?? "", /SOC 2 Type II/);
   assert.equal(parsed.must_haves[0]?.short_label, "SOC 2 / ISO 27001");
+  assert.equal(parsed.must_haves[0]?.is_core, false);
   assert.equal(parsed.must_haves[1]?.short_label, "10+ years tech leadership");
+  assert.equal(parsed.must_haves[1]?.is_core, true);
 });
 
 test("csv export quotes commas and quotes and neutralizes formula cells", () => {

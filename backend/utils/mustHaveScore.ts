@@ -2,22 +2,10 @@ import { dedupeMustHaveChecks, type MustHaveCheckInput, type MustHaveMet } from 
 
 // screenings.must_have_checks is a jsonb array of { requirement, met, evidence }.
 // met is "yes", "no", or "unclear". A null must-have score means the caller
-// keeps the similarity score.
+// keeps the similarity score. is_core comes from the fit model when present.
 
 const MUST_HAVE_WEIGHT = 0.6;
 const SIMILARITY_WEIGHT = 0.4;
-
-// Years bars for SWE and non-SWE roles. "2+ years of Kubernetes" stays out:
-// the domain word must be a professional field, not a tool name alone.
-const YEARS_REQUIREMENT = /\b\d+\s*\+?\s*years?'?(?:\s+of\s+|\s+in\s+|\s+)(?:professional\s+)?(?:(?:backend|frontend|full[\s-]?stack|software|engineering|relevant|industry|work|technology|tech|product|finance|operations|data|security)\s+)*(?:experience|leadership)\b/i;
-
-const YEARS_IN_DOMAIN = /\b\d+\s*\+?\s*years?'?\s+in\s+(?:technology|engineering|product|finance|operations|tech)\b/i;
-
-// The main language or application stack. Databases, cloud, and testing are not included.
-const STACK_REQUIREMENT = /\b(?:node(?:\.js)?|typescript|javascript|python|django|flask|fastapi|kotlin|golang|go|ruby|rails|php|laravel|c#|\.net|dotnet|rust|scala|elixir|clojure|swift|react|angular|vue|spring|java)\b/i;
-
-// Leadership / level bars for executive and management roles.
-const LEADERSHIP_REQUIREMENT = /\b(?:cto|chief technology officer|vp(?:\s+of)?\s+engineering|director(?:\s+of)?\s+engineering|head(?:\s+of)?\s+engineering|senior\s+engineering\s+leadership|engineering\s+leadership|managing\s+managers|manager\s+of\s+managers|(?:building\s+and\s+)?leading\s+(?:an?\s+)?(?:engineering\s+)?(?:organization|organisation|team|org)|(?:\d+\+?\s*(?:engineers|direct\s+reports)))\b/i;
 
 function metOf(check: unknown): MustHaveMet | null {
   if (typeof check !== "object" || check === null) return null;
@@ -40,6 +28,7 @@ function asCheckInputs(checks: unknown): MustHaveCheckInput[] | null {
     const requirement = requirementOf(check);
     if (met === null || requirement === null) return null;
     const shortLabel = (check as { short_label?: unknown }).short_label;
+    const isCore = (check as { is_core?: unknown }).is_core;
     inputs.push({
       requirement,
       met,
@@ -49,6 +38,7 @@ function asCheckInputs(checks: unknown): MustHaveCheckInput[] | null {
       ...(typeof shortLabel === "string" && shortLabel.trim() !== ""
         ? { short_label: shortLabel.trim() }
         : {}),
+      ...(typeof isCore === "boolean" ? { is_core: isCore } : {}),
     });
   }
   return inputs;
@@ -59,13 +49,6 @@ export function usableMustHaveChecks(checks: unknown): MustHaveCheckInput[] | nu
   if (inputs === null) return null;
   const deduped = dedupeMustHaveChecks(inputs);
   return deduped.length === 0 ? null : deduped;
-}
-
-export function isCoreRequirement(requirement: string): boolean {
-  return YEARS_REQUIREMENT.test(requirement)
-    || YEARS_IN_DOMAIN.test(requirement)
-    || STACK_REQUIREMENT.test(requirement)
-    || LEADERSHIP_REQUIREMENT.test(requirement);
 }
 
 export function mustHaveScore(checks: unknown): number | null {
@@ -88,10 +71,11 @@ export function finalScore(similarity: number, checks: unknown): number {
 
 // True only for a usable checklist with a "no" on a core requirement.
 // "unclear" is not a "no". A missing or unusable checklist is not a "no".
+// Legacy rows without is_core are treated as not core.
 export function missesCoreMustHave(checks: unknown): boolean {
   const usable = usableMustHaveChecks(checks);
   if (usable === null) return false;
-  return usable.some((check) => check.met === "no" && isCoreRequirement(check.requirement));
+  return usable.some((check) => check.met === "no" && check.is_core === true);
 }
 
 export type RankableScreening = {
