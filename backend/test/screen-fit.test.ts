@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SCREEN_FIT_INSTRUCTIONS,
+  SCREEN_FIT_LOCKED_INSTRUCTIONS,
   buildScreenFitRequest,
   parseScreenFit,
+  resolveLockedChecklist,
   screenFitFromResponse,
   screenFitJsonSchema,
 } from "../utils/screenFit";
@@ -115,8 +117,77 @@ test("must-have instructions prefer the Must-Have section and one check per requ
   assert.match(SCREEN_FIT_INSTRUCTIONS, /Never double-count the same gap/);
   assert.match(SCREEN_FIT_INSTRUCTIONS, /short_label to a concise 2-4 word/);
   assert.match(SCREEN_FIT_INSTRUCTIONS, /P&L \/ board reporting/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /Set is_core to true only for non-negotiable foundational bars/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /at most 1-2 true foundational disqualifiers/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Never mark more than 2 items as is_core true/);
   assert.match(SCREEN_FIT_INSTRUCTIONS, /Set is_core to false for secondary or supporting requirements/);
+});
+
+test("a locked job checklist is scored in place and forces requirement, short_label, and is_core", () => {
+  const locked = resolveLockedChecklist([
+    {
+      requirement: "10+ years in technology with at least 5+ years in senior engineering leadership",
+      short_label: "10+ years tech leadership",
+      is_core: true,
+    },
+    {
+      requirement: "Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)",
+      short_label: "SOC 2 / ISO 27001",
+      is_core: false,
+    },
+  ]);
+  assert.equal(locked.length, 2);
+  const request = buildScreenFitRequest("CTO role", resume, locked);
+  assert.equal(request.instructions, SCREEN_FIT_LOCKED_INSTRUCTIONS);
+  assert.match(JSON.stringify(request), /Locked must-have checklist/);
+  assert.match(JSON.stringify(request), /10\+ years tech leadership/);
+  assert.match(SCREEN_FIT_LOCKED_INSTRUCTIONS, /Copy requirement, short_label, and is_core from each locked item unchanged/);
+  const parsed = parseScreenFit({
+    summary: "Partial fit.",
+    strengths: ["Led engineering."],
+    gaps: ["No SOC 2 ownership."],
+    must_haves: [
+      {
+        requirement: "Rewritten leadership bar",
+        short_label: "Leadership",
+        is_core: false,
+        met: "yes",
+        evidence: "Director since 2016.",
+      },
+      {
+        requirement: "SOC 2 Type II",
+        short_label: "SOC 2",
+        is_core: true,
+        met: "no",
+        evidence: "Not shown.",
+      },
+    ],
+  }, locked);
+  assert.equal(parsed.must_haves.length, 2);
+  assert.equal(parsed.must_haves[0]?.requirement, locked[0]?.requirement);
+  assert.equal(parsed.must_haves[0]?.short_label, "10+ years tech leadership");
+  assert.equal(parsed.must_haves[0]?.is_core, true);
+  assert.equal(parsed.must_haves[0]?.met, "yes");
+  assert.equal(parsed.must_haves[1]?.short_label, "SOC 2 / ISO 27001");
+  assert.equal(parsed.must_haves[1]?.is_core, false);
+  assert.equal(parsed.must_haves[1]?.met, "no");
+  const legacy = buildScreenFitRequest("CTO role", resume, []);
+  assert.equal(legacy.instructions, SCREEN_FIT_INSTRUCTIONS);
+  assert.doesNotMatch(JSON.stringify(legacy), /Locked must-have checklist/);
+});
+
+test("unlocked parseScreenFit caps is_core to two foundational bars", () => {
+  const parsed = parseScreenFit({
+    summary: "Mixed fit.",
+    strengths: [],
+    gaps: [],
+    must_haves: [
+      { requirement: "10+ years leadership", short_label: "10+ years leadership", is_core: true, met: "yes", evidence: "Yes." },
+      { requirement: "Python / Django", short_label: "Python / Django", is_core: true, met: "yes", evidence: "Yes." },
+      { requirement: "SOC 2 / ISO 27001", short_label: "SOC 2 / ISO 27001", is_core: true, met: "no", evidence: "No." },
+      { requirement: "P&L / board reporting", short_label: "P&L / board reporting", is_core: true, met: "no", evidence: "No." },
+    ],
+  });
+  assert.deepEqual(parsed.must_haves.map((item) => item.is_core), [true, true, false, false]);
 });
 
 test("parseScreenFit collapses Required Skills that restate a must-have and keeps short_label and is_core", () => {

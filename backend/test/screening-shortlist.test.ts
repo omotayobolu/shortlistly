@@ -124,12 +124,22 @@ describe("screening shortlist", { concurrency: 1 }, () => {
       await client.query("ALTER TABLE public.screenings DROP COLUMN IF EXISTS reason_token");
       await client.query(sqlFile("20261125_screening_fit.sql"));
       await client.query(sqlFile("20261125_screening_fit.sql"));
+      await client.query("ALTER TABLE public.jobs DROP CONSTRAINT IF EXISTS jobs_must_have_checklist_array");
+      await client.query("ALTER TABLE public.jobs DROP COLUMN IF EXISTS must_have_checklist");
+      await client.query(sqlFile("20261225_jobs_must_have_checklist.sql"));
+      await client.query(sqlFile("20261225_jobs_must_have_checklist.sql"));
       const columns = await client.query<{ column_name: string }>(
         `SELECT column_name FROM information_schema.columns
          WHERE table_schema = 'public' AND table_name = 'screenings'
            AND column_name IN ('must_have_checks', 'reason_token')`,
       );
       assert.equal(columns.rowCount, 2);
+      const jobColumns = await client.query<{ column_name: string }>(
+        `SELECT column_name FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'jobs'
+           AND column_name = 'must_have_checklist'`,
+      );
+      assert.equal(jobColumns.rowCount, 1);
 
       await client.query(
         `INSERT INTO users (id, email, full_name, password_hash, created_at)

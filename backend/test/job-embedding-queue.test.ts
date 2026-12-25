@@ -96,9 +96,15 @@ test("job embedding reruns reuse the saved vector without calling AI again", asy
   const originalOpenAIKey = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = "test-key";
   let hasEmbedding = false;
+  let storedChecklist: unknown = [];
   let aiCalls = 0;
   let completions = 0;
   const vector = Array.from({ length: 768 }, (_, index) => index === 0 ? 1 : 0);
+  const checklist = [{
+    requirement: "Node.js and TypeScript experience",
+    short_label: "Node.js / TypeScript",
+    is_core: true,
+  }];
   try {
     pool.query = async (sql, params) => {
       const text = String(sql);
@@ -115,20 +121,30 @@ test("job embedding reruns reuse the saved vector without calling AI again", asy
       query: async (sql: string, params: unknown[]) => {
         if (sql.startsWith("SELECT")) {
           assert.match(sql, /FROM jobs WHERE id = \$1 FOR UPDATE/);
+          assert.match(sql, /must_have_checklist/);
           assert.deepEqual(params, ["job-id"]);
-          return { rows: [{ ...details, id: "job-id", job_status: "active", has_embedding: hasEmbedding }] };
+          return { rows: [{
+            ...details,
+            id: "job-id",
+            job_status: "active",
+            has_embedding: hasEmbedding,
+            must_have_checklist: storedChecklist,
+          }] };
         }
         if (sql.includes("SET embedding =")) {
           assert.match(sql, /summary = \$2, location = \$3, required_skills = \$4, work_type = \$5/);
+          assert.match(sql, /must_have_checklist = \$6::jsonb/);
           assert.deepEqual(params, [
             `[${vector.join(",")}]`,
             "Build useful services",
             "Lagos",
             ["Node.js", "TypeScript"],
             "hybrid",
+            JSON.stringify(checklist),
             "job-id",
           ]);
           hasEmbedding = true;
+          storedChecklist = checklist;
           return { rows: [], rowCount: 1 };
         }
         assert.fail(sql);
@@ -153,18 +169,27 @@ test("job embedding reruns reuse the saved vector without calling AI again", asy
           work_type: "Hybrid",
         }) } }] }), { status: 200 });
       }
-      assert.equal(String(url), "https://api.openai.com/v1/embeddings");
-      const embeddingBody = JSON.parse(String(options?.body));
-      assert.match(embeddingBody.input, /Required Skills: Node\.js, TypeScript/);
-      assert.match(embeddingBody.input, /Location: Lagos/);
-      assert.match(embeddingBody.input, /Work Type: hybrid/);
-      return new Response(JSON.stringify({ data: [{ embedding: vector }] }), { status: 200 });
+      if (String(url) === "https://api.openai.com/v1/embeddings") {
+        const embeddingBody = JSON.parse(String(options?.body));
+        assert.match(embeddingBody.input, /Required Skills: Node\.js, TypeScript/);
+        assert.match(embeddingBody.input, /Location: Lagos/);
+        assert.match(embeddingBody.input, /Work Type: hybrid/);
+        return new Response(JSON.stringify({ data: [{ embedding: vector }] }), { status: 200 });
+      }
+      assert.equal(String(url), "https://api.openai.com/v1/responses");
+      const checklistBody = JSON.parse(String(options?.body));
+      assert.equal(checklistBody.text.format.name, "job_must_have_checklist");
+      assert.match(JSON.stringify(checklistBody), /Build backend services/);
+      return new Response(JSON.stringify({
+        status: "completed",
+        output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ must_haves: checklist }) }] }],
+      }), { status: 200 });
     };
     await processJobEmbedding({ data: { jobId: "job-id" }, retryCount: 0 });
-    assert.equal(aiCalls, 2);
+    assert.equal(aiCalls, 3);
     global.fetch = async () => { assert.fail("Reruns must not call AI"); };
     await processJobEmbedding({ data: { jobId: "job-id" }, retryCount: 1 });
-    assert.equal(aiCalls, 2);
+    assert.equal(aiCalls, 3);
     assert.equal(completions, 2);
   } finally {
     pool.query = originalQuery;
@@ -202,7 +227,7 @@ test("a rejected role model is logged with the job id and the OpenAI error", asy
         return { rows: [{
           id: "job-id", job_title: "Engineer", job_description: "Build backend services",
           location: "Lagos", required_skills: ["TypeScript"], work_type: "remote",
-          job_status: "active", has_embedding: false,
+          job_status: "active", has_embedding: false, must_have_checklist: [],
         }] };
       },
     } as unknown as PoolClient);

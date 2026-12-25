@@ -11,7 +11,7 @@ import { describeError } from "./error-handler";
 import { logger } from "./logger";
 import { parseResumeFile } from "./parseResume";
 import { getQueueBoss, queuePolicy, startQueueBoss, stopQueueBoss } from "./queueBoss";
-import { assessScreenFit } from "./screenFit";
+import { assessScreenFit, resolveLockedChecklist } from "./screenFit";
 import { vectorLiteral } from "./vector";
 
 const QUEUE = "screening-cv";
@@ -284,8 +284,13 @@ export async function ensureScreeningReasons(job: { id: string; data: ScreeningC
   }
 
   try {
-    const context = await pool.query<{ job_title: string | null; job_description: string | null; parsed_resume: unknown }>(
-      `SELECT j.job_title, j.job_description, c.parsed_resume
+    const context = await pool.query<{
+      job_title: string | null;
+      job_description: string | null;
+      must_have_checklist: unknown;
+      parsed_resume: unknown;
+    }>(
+      `SELECT j.job_title, j.job_description, j.must_have_checklist, c.parsed_resume
        FROM screenings s
        JOIN jobs j ON j.id = s.job_id
        JOIN candidates c ON c.id = s.candidate_id
@@ -295,7 +300,8 @@ export async function ensureScreeningReasons(job: { id: string; data: ScreeningC
     const row = context.rows[0];
     if (!row?.parsed_resume) throw new Error("Screening has no parsed CV");
     const role = [row.job_title, row.job_description].filter((part) => part && part.trim()).join("\n");
-    const fit = await assessScreenFit(role, row.parsed_resume);
+    const lockedChecklist = resolveLockedChecklist(row.must_have_checklist);
+    const fit = await assessScreenFit(role, row.parsed_resume, lockedChecklist);
     const saved = await pool.query(
       `UPDATE screenings
        SET reason_summary = $3,

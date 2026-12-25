@@ -50,8 +50,28 @@ CREATE TABLE IF NOT EXISTS public.jobs (
   embedding_status text NOT NULL DEFAULT 'pending'
     CHECK (embedding_status IN ('pending', 'processing', 'completed', 'failed')),
   embedding_job_id uuid,
-  embedding vector(768)
+  embedding vector(768),
+  must_have_checklist jsonb NOT NULL DEFAULT '[]'::jsonb,
+  CONSTRAINT jobs_must_have_checklist_array CHECK (jsonb_typeof(must_have_checklist) = 'array')
 );
+
+-- Existing databases: CREATE TABLE IF NOT EXISTS does not add columns.
+ALTER TABLE public.jobs
+  ADD COLUMN IF NOT EXISTS must_have_checklist jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'jobs_must_have_checklist_array'
+      AND conrelid = 'public.jobs'::regclass
+  ) THEN
+    ALTER TABLE public.jobs
+      ADD CONSTRAINT jobs_must_have_checklist_array
+      CHECK (jsonb_typeof(must_have_checklist) = 'array');
+  END IF;
+END
+$$;
 
 CREATE INDEX IF NOT EXISTS jobs_workspace_id_idx
   ON public.jobs (workspace_id);
