@@ -25,7 +25,8 @@ export interface JobRow {
   job_status: string;
   work_type: string;
   summary: string | null;
-  must_have_checklist: JobMustHaveItem[];
+  /** NULL until extracted; [] means extracted with no requirements. */
+  must_have_checklist: JobMustHaveItem[] | null;
   created_at: Date;
 }
 

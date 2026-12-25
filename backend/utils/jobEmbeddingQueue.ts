@@ -2,7 +2,11 @@ import type { PoolClient } from "pg";
 import type { PgBoss, Db } from "pg-boss" with { "resolution-mode": "import" };
 import pool from "../db";
 import type { JobDetails } from "../types/domain";
-import { extractJobMustHaveChecklist, readStoredJobMustHaveChecklist } from "./jobMustHaveChecklist";
+import {
+  extractJobMustHaveChecklist,
+  hasExtractedJobMustHaveChecklist,
+  readStoredJobMustHaveChecklist,
+} from "./jobMustHaveChecklist";
 import { parseJobDescription } from "./parseResume";
 import { embedJob } from "./embed";
 import { vectorLiteral } from "./vector";
@@ -72,10 +76,9 @@ export async function processJobEmbedding(job: { data: EmbeddingJob; retryCount:
           work_type: workType ?? "",
           responsibilities: parsed.responsibilities,
         }));
-        // Prefer a checklist already locked on the job; otherwise extract once with the embed.
-        const existingChecklist = readStoredJobMustHaveChecklist(row.must_have_checklist);
-        const checklist = existingChecklist.length > 0
-          ? existingChecklist
+        // Prefer a checklist already locked on the job (including []); otherwise extract once.
+        const checklist = hasExtractedJobMustHaveChecklist(row.must_have_checklist)
+          ? readStoredJobMustHaveChecklist(row.must_have_checklist)
           : await extractJobMustHaveChecklist(roleText(row));
         await client.query(
           `UPDATE jobs

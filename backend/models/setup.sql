@@ -51,13 +51,31 @@ CREATE TABLE IF NOT EXISTS public.jobs (
     CHECK (embedding_status IN ('pending', 'processing', 'completed', 'failed')),
   embedding_job_id uuid,
   embedding vector(768),
-  must_have_checklist jsonb NOT NULL DEFAULT '[]'::jsonb,
-  CONSTRAINT jobs_must_have_checklist_array CHECK (jsonb_typeof(must_have_checklist) = 'array')
+  -- NULL = not extracted yet; [] = extracted with no requirements.
+  must_have_checklist jsonb,
+  CONSTRAINT jobs_must_have_checklist_array
+    CHECK (must_have_checklist IS NULL OR jsonb_typeof(must_have_checklist) = 'array')
 );
 
 -- Existing databases: CREATE TABLE IF NOT EXISTS does not add columns.
 ALTER TABLE public.jobs
-  ADD COLUMN IF NOT EXISTS must_have_checklist jsonb NOT NULL DEFAULT '[]'::jsonb;
+  ADD COLUMN IF NOT EXISTS must_have_checklist jsonb;
+
+ALTER TABLE public.jobs
+  ALTER COLUMN must_have_checklist DROP NOT NULL;
+
+ALTER TABLE public.jobs
+  ALTER COLUMN must_have_checklist DROP DEFAULT;
+
+ALTER TABLE public.jobs
+  ALTER COLUMN must_have_checklist SET DEFAULT NULL;
+
+UPDATE public.jobs
+SET must_have_checklist = NULL
+WHERE must_have_checklist = '[]'::jsonb;
+
+ALTER TABLE public.jobs
+  DROP CONSTRAINT IF EXISTS jobs_must_have_checklist_array;
 
 DO $$
 BEGIN
@@ -68,7 +86,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.jobs
       ADD CONSTRAINT jobs_must_have_checklist_array
-      CHECK (jsonb_typeof(must_have_checklist) = 'array');
+      CHECK (must_have_checklist IS NULL OR jsonb_typeof(must_have_checklist) = 'array');
   END IF;
 END
 $$;

@@ -96,7 +96,7 @@ test("job embedding reruns reuse the saved vector without calling AI again", asy
   const originalOpenAIKey = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = "test-key";
   let hasEmbedding = false;
-  let storedChecklist: unknown = [];
+  let storedChecklist: unknown = null;
   let aiCalls = 0;
   let completions = 0;
   const vector = Array.from({ length: 768 }, (_, index) => index === 0 ? 1 : 0);
@@ -227,7 +227,7 @@ test("a rejected role model is logged with the job id and the OpenAI error", asy
         return { rows: [{
           id: "job-id", job_title: "Engineer", job_description: "Build backend services",
           location: "Lagos", required_skills: ["TypeScript"], work_type: "remote",
-          job_status: "active", has_embedding: false, must_have_checklist: [],
+          job_status: "active", has_embedding: false, must_have_checklist: null,
         }] };
       },
     } as unknown as PoolClient);

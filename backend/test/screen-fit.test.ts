@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SCREEN_FIT_INSTRUCTIONS,
-  SCREEN_FIT_LOCKED_INSTRUCTIONS,
   buildScreenFitRequest,
   parseScreenFit,
-  resolveLockedChecklist,
   screenFitFromResponse,
   screenFitJsonSchema,
 } from "../utils/screenFit";
@@ -31,6 +29,12 @@ const resume = {
   ],
 };
 
+const locked = [{
+  requirement: "Node.js",
+  short_label: "Node.js",
+  is_core: true,
+}];
+
 const fit = {
   summary: "The CV shows backend API work that matches the role.",
   strengths: ["Ships Node APIs."],
@@ -39,44 +43,45 @@ const fit = {
     requirement: "Node.js",
     short_label: "Node.js",
     is_core: true,
-    met: "yes",
+    met: "yes" as const,
     evidence: "Skills list Node.js.",
   }],
 };
 
 test("structured screening fit accepts a bounded payload and rejects invalid ones", () => {
-  assert.deepEqual(parseScreenFit(fit), fit);
+  assert.deepEqual(parseScreenFit(fit, locked), fit);
   assert.equal(screenFitJsonSchema.additionalProperties, false);
   assert.deepEqual(screenFitJsonSchema.required, ["summary", "strengths", "gaps", "must_haves"]);
   assert.deepEqual(
     screenFitJsonSchema.properties.must_haves.items.required,
     ["requirement", "short_label", "is_core", "met", "evidence"],
   );
-  assert.throws(() => parseScreenFit({ ...fit, summary: "  " }), /Invalid screening fit JSON/);
-  assert.throws(() => parseScreenFit({ ...fit, strengths: ["a", "b", "c", "d"] }), /Invalid screening fit JSON/);
-  assert.throws(() => parseScreenFit({ ...fit, gaps: ["a", "b", "c", "d"] }), /Invalid screening fit JSON/);
+  assert.throws(() => parseScreenFit({ ...fit, summary: "  " }, locked), /Invalid screening fit JSON/);
+  assert.throws(() => parseScreenFit({ ...fit, strengths: ["a", "b", "c", "d"] }, locked), /Invalid screening fit JSON/);
+  assert.throws(() => parseScreenFit({ ...fit, gaps: ["a", "b", "c", "d"] }, locked), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({
     ...fit,
     must_haves: [{ requirement: "Node.js", short_label: "Node.js", is_core: true, met: "maybe", evidence: "" }],
-  }), /Invalid screening fit JSON/);
+  }, locked), /Invalid screening fit JSON/);
   assert.throws(() => parseScreenFit({
     ...fit,
     must_haves: [{ requirement: "Node.js", short_label: "Node.js", met: "yes", evidence: "Shown." }],
-  }), /Invalid screening fit JSON/);
-  assert.throws(() => parseScreenFit({ summary: "Ok.", strengths: [], gaps: [] }), /Invalid screening fit JSON/);
+  }, locked), /Invalid screening fit JSON/);
+  assert.throws(() => parseScreenFit({ summary: "Ok.", strengths: [], gaps: [] }, locked), /Invalid screening fit JSON/);
   assert.deepEqual(screenFitFromResponse({
     status: "completed",
     output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(fit) }] }],
-  }), fit);
-  assert.throws(() => screenFitFromResponse({ status: "incomplete", output: [] }), /incomplete/);
+  }, locked), fit);
+  assert.throws(() => screenFitFromResponse({ status: "incomplete", output: [] }, locked), /incomplete/);
 });
 
 test("the fit request omits protected attributes and tells the model to ignore them", () => {
-  const request = buildScreenFitRequest("Backend engineer, Node.js required", resume);
+  const request = buildScreenFitRequest("Backend engineer, Node.js required", resume, locked);
   const encoded = JSON.stringify(request);
   assert.equal(request.store, false);
   assert.equal(request.text.format.strict, true);
   assert.equal(request.text.format.name, "screening_fit");
+  assert.equal(request.instructions, SCREEN_FIT_INSTRUCTIONS);
   assert.equal(encoded.includes("Ada Lovelace"), false);
   assert.equal(encoded.includes("ada@example.com"), false);
   assert.equal(encoded.includes("+1 555 0100"), false);
@@ -86,6 +91,7 @@ test("the fit request omits protected attributes and tells the model to ignore t
   assert.match(SCREEN_FIT_INSTRUCTIONS, /photos/);
   assert.match(SCREEN_FIT_INSTRUCTIONS, /A human makes the hiring decision/);
   assert.match(encoded, /Backend engineer, Node.js required/);
+  assert.match(encoded, /Locked must-have checklist/);
 });
 
 test("a skills list alone is not proof of a must-have, a strength, or a close match", () => {
@@ -106,24 +112,12 @@ test("a skills list alone is not proof of a must-have, a strength, or a close ma
     SCREEN_FIT_INSTRUCTIONS,
     /Set met to no when the dated history shows the requirement is not met/,
   );
-  const request = buildScreenFitRequest("Backend engineer, Node.js required", resume);
+  const request = buildScreenFitRequest("Backend engineer, Node.js required", resume, locked);
   assert.match(JSON.stringify(request), /should be marked unclear, not yes/);
 });
 
-test("must-have instructions prefer the Must-Have section and one check per requirement", () => {
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /Must-Have, Must-haves, Must Have Requirements, or Requirements section/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /Do not add separate checks from a Required Skills/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /One check per distinct requirement/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /Never double-count the same gap/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /short_label to a concise 2-4 word/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /P&L \/ board reporting/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /at most 1-2 true foundational disqualifiers/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /Never mark more than 2 items as is_core true/);
-  assert.match(SCREEN_FIT_INSTRUCTIONS, /Set is_core to false for secondary or supporting requirements/);
-});
-
-test("a locked job checklist is scored in place and forces requirement, short_label, and is_core", () => {
-  const locked = resolveLockedChecklist([
+test("the single CV prompt grades a locked checklist and forces requirement, short_label, and is_core", () => {
+  const checklist = [
     {
       requirement: "10+ years in technology with at least 5+ years in senior engineering leadership",
       short_label: "10+ years tech leadership",
@@ -134,13 +128,15 @@ test("a locked job checklist is scored in place and forces requirement, short_la
       short_label: "SOC 2 / ISO 27001",
       is_core: false,
     },
-  ]);
-  assert.equal(locked.length, 2);
-  const request = buildScreenFitRequest("CTO role", resume, locked);
-  assert.equal(request.instructions, SCREEN_FIT_LOCKED_INSTRUCTIONS);
+  ];
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /locked must-have checklist/i);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /If the checklist is empty, return an empty must_haves array/);
+  assert.match(SCREEN_FIT_INSTRUCTIONS, /Copy requirement, short_label, and is_core from each locked item unchanged/);
+  assert.doesNotMatch(SCREEN_FIT_INSTRUCTIONS, /build one checklist for this role/);
+  const request = buildScreenFitRequest("CTO role", resume, checklist);
+  assert.equal(request.instructions, SCREEN_FIT_INSTRUCTIONS);
   assert.match(JSON.stringify(request), /Locked must-have checklist/);
   assert.match(JSON.stringify(request), /10\+ years tech leadership/);
-  assert.match(SCREEN_FIT_LOCKED_INSTRUCTIONS, /Copy requirement, short_label, and is_core from each locked item unchanged/);
   const parsed = parseScreenFit({
     summary: "Partial fit.",
     strengths: ["Led engineering."],
@@ -161,36 +157,50 @@ test("a locked job checklist is scored in place and forces requirement, short_la
         evidence: "Not shown.",
       },
     ],
-  }, locked);
+  }, checklist);
   assert.equal(parsed.must_haves.length, 2);
-  assert.equal(parsed.must_haves[0]?.requirement, locked[0]?.requirement);
+  assert.equal(parsed.must_haves[0]?.requirement, checklist[0]?.requirement);
   assert.equal(parsed.must_haves[0]?.short_label, "10+ years tech leadership");
   assert.equal(parsed.must_haves[0]?.is_core, true);
   assert.equal(parsed.must_haves[0]?.met, "yes");
   assert.equal(parsed.must_haves[1]?.short_label, "SOC 2 / ISO 27001");
   assert.equal(parsed.must_haves[1]?.is_core, false);
   assert.equal(parsed.must_haves[1]?.met, "no");
-  const legacy = buildScreenFitRequest("CTO role", resume, []);
-  assert.equal(legacy.instructions, SCREEN_FIT_INSTRUCTIONS);
-  assert.doesNotMatch(JSON.stringify(legacy), /Locked must-have checklist/);
 });
 
-test("unlocked parseScreenFit caps is_core to two foundational bars", () => {
+test("an empty locked checklist yields no must_haves without a second prompt path", () => {
+  const request = buildScreenFitRequest("Role with no requirements", resume, []);
+  assert.equal(request.instructions, SCREEN_FIT_INSTRUCTIONS);
+  assert.match(JSON.stringify(request), /Locked must-have checklist/);
+  assert.match(JSON.stringify(request), /empty means return no must_haves/);
   const parsed = parseScreenFit({
-    summary: "Mixed fit.",
+    summary: "Limited evidence either way.",
     strengths: [],
     gaps: [],
-    must_haves: [
-      { requirement: "10+ years leadership", short_label: "10+ years leadership", is_core: true, met: "yes", evidence: "Yes." },
-      { requirement: "Python / Django", short_label: "Python / Django", is_core: true, met: "yes", evidence: "Yes." },
-      { requirement: "SOC 2 / ISO 27001", short_label: "SOC 2 / ISO 27001", is_core: true, met: "no", evidence: "No." },
-      { requirement: "P&L / board reporting", short_label: "P&L / board reporting", is_core: true, met: "no", evidence: "No." },
-    ],
-  });
-  assert.deepEqual(parsed.must_haves.map((item) => item.is_core), [true, true, false, false]);
+    must_haves: [{
+      requirement: "Invented",
+      short_label: "Invented",
+      is_core: true,
+      met: "yes",
+      evidence: "Should be dropped.",
+    }],
+  }, []);
+  assert.deepEqual(parsed.must_haves, []);
 });
 
-test("parseScreenFit collapses Required Skills that restate a must-have and keeps short_label and is_core", () => {
+test("parseScreenFit aligns returned rows onto the locked checklist and keeps short_label and is_core", () => {
+  const checklist = [
+    {
+      requirement: "Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)",
+      short_label: "SOC 2 / ISO 27001",
+      is_core: false,
+    },
+    {
+      requirement: "10+ years in technology with at least 5+ years in senior engineering leadership",
+      short_label: "10+ years tech leadership",
+      is_core: true,
+    },
+  ];
   const parsed = parseScreenFit({
     summary: "Partial fit for the CTO role.",
     strengths: ["Led a product team."],
@@ -198,8 +208,8 @@ test("parseScreenFit collapses Required Skills that restate a must-have and keep
     must_haves: [
       {
         requirement: "Direct ownership of enterprise security and compliance (SOC 2 Type II or ISO 27001)",
-        short_label: "SOC 2 / ISO 27001",
-        is_core: false,
+        short_label: "Wrong label",
+        is_core: true,
         met: "unclear",
         evidence: "Compliance mentioned without ownership.",
       },
@@ -211,21 +221,14 @@ test("parseScreenFit collapses Required Skills that restate a must-have and keep
         evidence: "Only in the skills list.",
       },
       {
-        requirement: "ISO 27001.",
-        short_label: "ISO 27001",
-        is_core: false,
-        met: "no",
-        evidence: "Only in the skills list.",
-      },
-      {
         requirement: "10+ years in technology with at least 5+ years in senior engineering leadership",
-        short_label: "10+ years tech leadership",
-        is_core: true,
+        short_label: "Wrong leadership",
+        is_core: false,
         met: "yes",
         evidence: "Director of Engineering from 2016.",
       },
     ],
-  });
+  }, checklist);
   assert.equal(parsed.must_haves.length, 2);
   assert.equal(parsed.must_haves[0]?.met, "no");
   assert.match(parsed.must_haves[0]?.requirement ?? "", /SOC 2 Type II/);
@@ -233,6 +236,7 @@ test("parseScreenFit collapses Required Skills that restate a must-have and keep
   assert.equal(parsed.must_haves[0]?.is_core, false);
   assert.equal(parsed.must_haves[1]?.short_label, "10+ years tech leadership");
   assert.equal(parsed.must_haves[1]?.is_core, true);
+  assert.equal(parsed.must_haves[1]?.met, "yes");
 });
 
 test("csv export quotes commas and quotes and neutralizes formula cells", () => {

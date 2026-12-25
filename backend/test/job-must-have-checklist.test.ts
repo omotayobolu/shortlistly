@@ -6,6 +6,7 @@ import {
   alignChecksToLockedChecklist,
   buildJobMustHaveChecklistRequest,
   capCoreMustHaves,
+  hasExtractedJobMustHaveChecklist,
   jobMustHaveChecklistFromResponse,
   parseJobMustHaveChecklist,
   readStoredJobMustHaveChecklist,
@@ -77,7 +78,12 @@ test("parseJobMustHaveChecklist dedupes, caps cores, and rejects invalid payload
   assert.throws(() => parseJobMustHaveChecklist({ must_haves: [{ requirement: "x" }] }), /Invalid job must-have checklist JSON/);
 });
 
-test("readStoredJobMustHaveChecklist treats empty or legacy rows as unlocked", () => {
+test("null means not extracted; [] means extracted with no requirements", () => {
+  assert.equal(hasExtractedJobMustHaveChecklist(null), false);
+  assert.equal(hasExtractedJobMustHaveChecklist(undefined), false);
+  assert.equal(hasExtractedJobMustHaveChecklist("not-an-array"), false);
+  assert.equal(hasExtractedJobMustHaveChecklist([]), true);
+  assert.equal(hasExtractedJobMustHaveChecklist(checklist.must_haves), true);
   assert.deepEqual(readStoredJobMustHaveChecklist(null), []);
   assert.deepEqual(readStoredJobMustHaveChecklist([]), []);
   assert.deepEqual(readStoredJobMustHaveChecklist("not-an-array"), []);

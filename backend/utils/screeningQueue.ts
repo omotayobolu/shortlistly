@@ -11,7 +11,13 @@ import { describeError } from "./error-handler";
 import { logger } from "./logger";
 import { parseResumeFile } from "./parseResume";
 import { getQueueBoss, queuePolicy, startQueueBoss, stopQueueBoss } from "./queueBoss";
-import { assessScreenFit, resolveLockedChecklist } from "./screenFit";
+import {
+  extractJobMustHaveChecklist,
+  hasExtractedJobMustHaveChecklist,
+  readStoredJobMustHaveChecklist,
+  type JobMustHaveItem,
+} from "./jobMustHaveChecklist";
+import { assessScreenFit } from "./screenFit";
 import { vectorLiteral } from "./vector";
 
 const QUEUE = "screening-cv";
@@ -257,6 +263,35 @@ async function finishScoredFiles(candidateId: string): Promise<void> {
   }
 }
 
+// NULL checklist means never extracted. Persist once so every CV shares the same lock.
+export async function ensureJobMustHaveChecklist(
+  jobId: string,
+  role: string,
+  current: unknown,
+): Promise<JobMustHaveItem[]> {
+  if (hasExtractedJobMustHaveChecklist(current)) {
+    return readStoredJobMustHaveChecklist(current);
+  }
+  const extracted = await extractJobMustHaveChecklist(role);
+  const saved = await pool.query<{ must_have_checklist: unknown }>(
+    `UPDATE jobs
+     SET must_have_checklist = $1::jsonb
+     WHERE id = $2 AND must_have_checklist IS NULL
+     RETURNING must_have_checklist`,
+    [JSON.stringify(extracted), jobId],
+  );
+  if (saved.rows[0]) return readStoredJobMustHaveChecklist(saved.rows[0].must_have_checklist);
+  // Another worker won the race — use whatever they persisted.
+  const again = await pool.query<{ must_have_checklist: unknown }>(
+    `SELECT must_have_checklist FROM jobs WHERE id = $1`,
+    [jobId],
+  );
+  if (hasExtractedJobMustHaveChecklist(again.rows[0]?.must_have_checklist)) {
+    return readStoredJobMustHaveChecklist(again.rows[0]?.must_have_checklist);
+  }
+  return extracted;
+}
+
 // One OpenAI fit call per screening. A stored summary is not requested again.
 export async function ensureScreeningReasons(job: { id: string; data: ScreeningCvJob; retryCount: number }): Promise<void> {
   const screeningId = job.data.screeningId;
@@ -285,12 +320,13 @@ export async function ensureScreeningReasons(job: { id: string; data: ScreeningC
 
   try {
     const context = await pool.query<{
+      job_id: string;
       job_title: string | null;
       job_description: string | null;
       must_have_checklist: unknown;
       parsed_resume: unknown;
     }>(
-      `SELECT j.job_title, j.job_description, j.must_have_checklist, c.parsed_resume
+      `SELECT j.id AS job_id, j.job_title, j.job_description, j.must_have_checklist, c.parsed_resume
        FROM screenings s
        JOIN jobs j ON j.id = s.job_id
        JOIN candidates c ON c.id = s.candidate_id
@@ -300,7 +336,11 @@ export async function ensureScreeningReasons(job: { id: string; data: ScreeningC
     const row = context.rows[0];
     if (!row?.parsed_resume) throw new Error("Screening has no parsed CV");
     const role = [row.job_title, row.job_description].filter((part) => part && part.trim()).join("\n");
-    const lockedChecklist = resolveLockedChecklist(row.must_have_checklist);
+    const lockedChecklist = await ensureJobMustHaveChecklist(
+      row.job_id,
+      role,
+      row.must_have_checklist,
+    );
     const fit = await assessScreenFit(role, row.parsed_resume, lockedChecklist);
     const saved = await pool.query(
       `UPDATE screenings

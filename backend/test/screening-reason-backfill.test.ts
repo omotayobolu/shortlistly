@@ -98,8 +98,9 @@ test("reason-only work handles completed/no-batch rows without parsing or bumpin
       return { rows: summary || owner !== values[1] ? [] : [{ id: "screening" }] };
     }
     if (text.includes("SELECT reason_summary, score")) return { rows: [{ reason_summary: summary, score: 0.9 }] };
-    if (text.includes("SELECT j.job_title")) {
+    if (text.includes("SELECT j.id AS job_id") || text.includes("SELECT j.job_title")) {
       return { rows: [{
+        job_id: "role-id",
         job_title: "Engineer",
         job_description: "TypeScript",
         must_have_checklist: [],

@@ -92,8 +92,13 @@ export function parseJobMustHaveChecklist(value: unknown): JobMustHaveItem[] {
   return capCoreMustHaves(deduped);
 }
 
+/** True when the job has a persisted checklist (including a genuine empty list). */
+export function hasExtractedJobMustHaveChecklist(value: unknown): boolean {
+  return Array.isArray(value);
+}
+
 export function readStoredJobMustHaveChecklist(value: unknown): JobMustHaveItem[] {
-  if (!Array.isArray(value) || value.length === 0) return [];
+  if (!Array.isArray(value)) return [];
   const items: JobMustHaveItem[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== "object") continue;
