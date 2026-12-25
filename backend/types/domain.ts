@@ -8,6 +8,12 @@ export type WorkspaceMemberRole = "owner" | "admin" | "recruiter";
 export type ProcessingStatus = "pending" | "processing" | "completed" | "failed";
 export type ScreeningStatus = "new" | "shortlisted" | "rejected" | "hired";
 
+export interface JobMustHaveItem {
+  requirement: string;
+  short_label: string;
+  is_core: boolean;
+}
+
 export interface JobRow {
   id: string;
   recruiter_id: string;
@@ -19,6 +25,8 @@ export interface JobRow {
   job_status: string;
   work_type: string;
   summary: string | null;
+  /** NULL until extracted; [] means extracted with no requirements. */
+  must_have_checklist: JobMustHaveItem[] | null;
   created_at: Date;
 }
 
